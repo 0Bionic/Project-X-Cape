@@ -1,82 +1,227 @@
 using UnityEngine;
 
-[RequireComponent(typeof(Rigidbody2D))]
+// N.I.C.E. officer AI, built as a finite state machine (FSM).
+//
+//   Patrol --(sees player)--> Chase --(lost sight)--> Search --(time up)--> Patrol
+//      ^                        |                       |
+//      |                        +--(close enough)--> Catch
+//      +--- a City Dweller can also send us straight to Search with Alert()
+//
+// Patrol : walk between patrol points, or guard the spawn point and turn around now and then.
+// Chase  : run at the player. The A* path is recalculated every 'repathInterval' seconds.
+// Search : run to where the player was last seen, look around, then give up.
+// Catch  : play the attack animation and tell the player they've been caught.
+//
+// Seeing the player uses LineOfSight (distance + view cone + raycast).
+// Moving uses PathFollower (A* path + animations).
+[RequireComponent(typeof(PathFollower))]
 public class NiceOfficer : MonoBehaviour
 {
-    [SerializeField, Min(0f)] float chaseSpeed = 4.5f;
-    [SerializeField, Min(0.1f)] float viewDistance = 6f;
+    enum State { Patrol, Chase, Search, Catch }
+
+    [Header("Vision")]
+    [SerializeField, Min(0.1f)] float viewDistance = 3f;
     [SerializeField, Range(1f, 360f)] float viewAngle = 90f;
 
-    Rigidbody2D body;
-    SpriteRenderer spriteRenderer;
-    Transform player;
-    bool chasing;
+    [Header("Patrol")]
+    [Tooltip("Points to walk between. Leave empty to guard the spawn point instead.")]
+    [SerializeField] Transform[] patrolPoints;
+    [Tooltip("Seconds to wait at each patrol point. Guards turn around this often.")]
+    [SerializeField, Min(0f)] float waitTime = 2f;
+
+    [Header("Chase / Search")]
+    [Tooltip("How often (seconds) to recalculate the A* path while chasing.")]
+    [SerializeField, Min(0.05f)] float repathInterval = 0.3f;
+    [SerializeField, Min(0.05f)] float catchDistance = 0.3f;
+    [Tooltip("How long to look around the last known position before going back to patrol.")]
+    [SerializeField, Min(0f)] float searchTime = 4f;
+
+    State state;
+    PathFollower mover;
+    Animator animator;
+    TopDownController player;
+
+    Vector2 guardPost;               // where we spawned
+    int patrolIndex;
+    Vector2 lastKnownPlayerPosition;
+    float waitTimer;
+    float searchTimer;
+    float nextRepathTime;
 
     void Awake()
     {
-        body = GetComponent<Rigidbody2D>();
-        body.gravityScale = 0f;
-        body.linearDamping = 0f;
-        body.constraints = RigidbodyConstraints2D.FreezeRotation;
-        body.interpolation = RigidbodyInterpolation2D.Interpolate;
-        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        mover = GetComponent<PathFollower>();
+        animator = GetComponent<Animator>();
     }
 
     void Start()
     {
-        TopDownController controller = FindAnyObjectByType<TopDownController>();
-        if (controller != null)
-            player = controller.transform;
+        player = FindAnyObjectByType<TopDownController>();
+        guardPost = transform.position;
+        ChangeState(State.Patrol);
     }
 
-    public void Alert()
+    void Update()
     {
-        chasing = true;
+        if (player == null || state == State.Catch)
+            return;
+
+        Vector2 playerPosition = player.transform.position;
+        bool seesPlayer = LineOfSight.CanSee(transform.position, mover.Facing, playerPosition, viewDistance, viewAngle);
+
+        if (seesPlayer)
+        {
+            lastKnownPlayerPosition = playerPosition;
+            if (state != State.Chase)
+                ChangeState(State.Chase);
+        }
+
+        switch (state)
+        {
+            case State.Patrol: UpdatePatrol(); break;
+            case State.Chase:  UpdateChase(seesPlayer); break;
+            case State.Search: UpdateSearch(); break;
+        }
     }
 
-    void FixedUpdate()
+    // Called by a CityDweller that spotted the player nearby.
+    public void Alert(Vector2 playerPosition)
     {
-        if (player == null)
-        {
-            body.linearVelocity = Vector2.zero;
+        if (state == State.Chase || state == State.Catch)
             return;
-        }
 
-        if (LineOfSight.CanSee(transform, player, viewDistance, viewAngle))
-            chasing = true;
+        lastKnownPlayerPosition = playerPosition;
+        ChangeState(State.Search);
+    }
 
-        if (!chasing)
+    // Everything that should happen once, at the moment we enter a state.
+    void ChangeState(State newState)
+    {
+        state = newState;
+        waitTimer = 0f;
+
+        switch (newState)
         {
-            body.linearVelocity = Vector2.zero;
-            return;
-        }
+            case State.Patrol:
+                // Head back to our route (or our post) at walking speed.
+                mover.MoveTo(GetPatrolTarget(), false);
+                break;
 
-        Vector2 offset = (Vector2)player.position - body.position;
-        Vector2 direction;
-        if (offset.sqrMagnitude > 0.001f)
-            direction = offset.normalized;
+            case State.Chase:
+                nextRepathTime = 0f; // make a path straight away
+                break;
+
+            case State.Search:
+                searchTimer = 0f;
+                mover.MoveTo(lastKnownPlayerPosition, true);
+                break;
+
+            case State.Catch:
+                mover.Stop();
+                if (animator != null)
+                    animator.SetTrigger("Catch");
+                player.CaughtByOfficer();
+                break;
+        }
+    }
+
+    void UpdatePatrol()
+    {
+        if (mover.IsMoving)
+            return;
+
+        // Reached the point: wait a bit before doing anything.
+        waitTimer += Time.deltaTime;
+        if (waitTimer < waitTime)
+            return;
+        waitTimer = 0f;
+
+        if (patrolPoints != null && patrolPoints.Length > 0)
+        {
+            patrolIndex = (patrolIndex + 1) % patrolPoints.Length;
+            mover.MoveTo(GetPatrolTarget(), false);
+        }
         else
-            direction = Vector2.right;
-
-        body.linearVelocity = direction * chaseSpeed;
-
-        if (spriteRenderer != null && Mathf.Abs(direction.x) > 0.01f)
-            spriteRenderer.flipX = direction.x < 0f;
+        {
+            // Guarding: turn around so the view cone covers the other side too.
+            mover.LookTowards(-mover.Facing);
+        }
     }
 
+    void UpdateChase(bool seesPlayer)
+    {
+        if (IsCloseEnoughToCatch())
+        {
+            ChangeState(State.Catch);
+            return;
+        }
+
+        if (!seesPlayer)
+        {
+            // Lost them (e.g. they went round a corner). Go to where we last saw them.
+            ChangeState(State.Search);
+            return;
+        }
+
+        // Recalculating A* every frame would be wasteful, so do it on a timer.
+        if (Time.time >= nextRepathTime)
+        {
+            nextRepathTime = Time.time + repathInterval;
+            mover.MoveTo(player.transform.position, true);
+        }
+    }
+
+    void UpdateSearch()
+    {
+        if (IsCloseEnoughToCatch())
+        {
+            ChangeState(State.Catch);
+            return;
+        }
+
+        if (mover.IsMoving)
+            return;
+
+        // Arrived at the last known position: look left and right, then give up.
+        searchTimer += Time.deltaTime;
+        waitTimer += Time.deltaTime;
+        if (waitTimer >= 1f)
+        {
+            waitTimer = 0f;
+            mover.LookTowards(-mover.Facing);
+        }
+
+        if (searchTimer >= searchTime)
+            ChangeState(State.Patrol);
+    }
+
+    Vector2 GetPatrolTarget()
+    {
+        if (patrolPoints != null && patrolPoints.Length > 0 && patrolPoints[patrolIndex] != null)
+            return patrolPoints[patrolIndex].position;
+        return guardPost;
+    }
+
+    bool IsCloseEnoughToCatch()
+    {
+        float distance = Vector2.Distance(transform.position, player.transform.position);
+        return distance <= catchDistance;
+    }
+
+    // Bumping into the player also counts as catching them.
     void OnCollisionEnter2D(Collision2D collision)
     {
-        TopDownController playerHit = collision.collider.GetComponent<TopDownController>();
-        if (playerHit == null)
-            playerHit = collision.collider.GetComponentInParent<TopDownController>();
+        if (state == State.Catch || player == null)
+            return;
 
-        if (playerHit != null)
-            playerHit.CaughtByOfficer();
+        if (collision.collider.GetComponentInParent<TopDownController>() == player)
+            ChangeState(State.Catch);
     }
 
-    void OnDrawGizmosSelected()
+    void OnDrawGizmos()
     {
-        Gizmos.color = new Color(1f, 0.35f, 0.2f, 0.9f);
-        Gizmos.DrawWireSphere(transform.position, viewDistance);
+        Vector2 facing = mover != null ? mover.Facing : Vector2.right;
+        Color coneColor = state == State.Chase ? Color.red : new Color(1f, 0.6f, 0f);
+        LineOfSight.DrawViewCone(transform.position, facing, viewDistance, viewAngle, coneColor);
     }
 }
