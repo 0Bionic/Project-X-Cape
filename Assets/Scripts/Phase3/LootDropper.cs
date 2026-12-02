@@ -1,9 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Context-aware normalized loot table for Drones, Goons, and Glorb's Alien Charge Supply Summon.
-/// Defaults: 40% Ammo / 25% Health / 35% Nothing (all Inspector-tunable, auto-normalized).
-/// </summary>
 public class LootDropper : MonoBehaviour
 {
     [Header("Base Drop Weights (Auto-Normalized)")]

@@ -1,19 +1,12 @@
 using System.Collections;
 using UnityEngine;
 
-/// <summary>
-/// Spawns audio-free visual telegraphs for Elon Musk and Hunter Drones:
-/// - Pulsing pixel target-lock reticles (Rock Barrage)
-/// - Car Charge warning exclamation + ground lane strip
-/// - Rocket Shower ceiling danger columns
-/// - Tracking-to-locked targeting laser (Aerial Rocket Charge & Drones)
-/// - Summon rings & sky-drop arrows
-/// </summary>
 public static class BossTelegraphVFX
 {
     static Sprite cachedReticleSprite;
     static Sprite cachedExclamationSprite;
     static Sprite cachedArrowDownSprite;
+    static Sprite cachedChevronRightSprite;
     static Sprite cachedSquareSprite;
     static Sprite cachedRingSprite;
     static Material cachedLineMaterial;
@@ -43,75 +36,74 @@ public static class BossTelegraphVFX
         Transform bossTransform,
         float directionSign,
         float duration,
-        float laneLength = 24f,
-        float laneYOffset = -0.7f)
+        float laneLength = 22f,
+        float laneYOffset = -0.35f)
     {
         GameObject root = new GameObject("Telegraph_CarCharge");
         root.transform.position = bossTransform.position;
 
-        // Bouncing yellow-red warning exclamation above hood
+        // Warning mark above the car
         GameObject icon = new GameObject("WarningIcon");
         icon.transform.SetParent(root.transform, false);
-        icon.transform.localPosition = new Vector3(directionSign * 1.4f, 2.9f, 0f);
-        icon.transform.localScale = Vector3.one * 2.3f;
+        icon.transform.localPosition = new Vector3(directionSign * 1.4f, 3.0f, 0f);
+        icon.transform.localScale = Vector3.one * 2.25f;
 
         SpriteRenderer iconSr = icon.AddComponent<SpriteRenderer>();
         iconSr.sprite = GetExclamationSprite();
         iconSr.color = new Color(1f, 0.88f, 0.14f, 1f);
         iconSr.sortingOrder = 12;
 
-        // Animated scrolling sci-fi chevron hazard runway (replaces plain flat red box!)
-        GameObject lane = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        lane.name = "ChargeHazardChevronRunway";
-        Object.Destroy(lane.GetComponent<Collider>());
-        lane.transform.SetParent(root.transform, false);
-        lane.transform.localPosition = new Vector3(directionSign * (laneLength * 0.5f), laneYOffset, 0f);
-        lane.transform.localScale = new Vector3(laneLength, 1.35f, 1f);
+        // Row of arrow signs showing charge direction
+        const int chevronCount = 9;
+        float startOffset = 2.6f;
+        float spacing = (laneLength - startOffset) / Mathf.Max(1, chevronCount - 1);
+        Sprite chevronSprite = GetChevronRightSprite();
+        SpriteRenderer[] chevrons = new SpriteRenderer[chevronCount];
 
-        MeshRenderer mr = lane.GetComponent<MeshRenderer>();
-        Shader sh = Shader.Find("Sprites/Default");
-        Material mat = new Material(sh != null ? sh : Shader.Find("Universal Render Pipeline/Unlit"));
-        mat.mainTexture = GetScrollingChevronTexture(directionSign > 0f);
-        mat.mainTextureScale = new Vector2(laneLength * 0.45f, 1f);
-        mat.color = new Color(1f, 1f, 1f, 0.85f);
-        mr.material = mat;
-        mr.sortingOrder = 3;
-
-        // Glowing top & bottom laser guide rails framing the chevron runway
-        for (int rail = -1; rail <= 1; rail += 2)
+        for (int i = 0; i < chevronCount; i++)
         {
-            GameObject railObj = new GameObject(rail > 0 ? "TopGuideRail" : "BottomGuideRail");
-            railObj.transform.SetParent(root.transform, false);
-            railObj.transform.localPosition = new Vector3(directionSign * (laneLength * 0.5f), laneYOffset + rail * 0.72f, 0f);
-            railObj.transform.localScale = new Vector3(laneLength, 0.14f, 1f);
-            SpriteRenderer rsr = railObj.AddComponent<SpriteRenderer>();
-            rsr.sprite = GetSquareSprite();
-            rsr.color = new Color(1f, 0.22f, 0.12f, 0.95f);
-            rsr.sortingOrder = 4;
+            GameObject arrowObj = new GameObject($"Chevron_{i}");
+            arrowObj.transform.SetParent(root.transform, false);
+            arrowObj.transform.localPosition = new Vector3(directionSign * (startOffset + i * spacing), laneYOffset, 0f);
+            arrowObj.transform.localScale = new Vector3(directionSign > 0f ? 1.85f : -1.85f, 1.85f, 1f);
+
+            SpriteRenderer sr = arrowObj.AddComponent<SpriteRenderer>();
+            sr.sprite = chevronSprite;
+            sr.color = new Color(1f, 0.28f, 0.12f, 0.25f);
+            sr.sortingOrder = 9;
+            chevrons[i] = sr;
         }
 
-        ChargeRunwayAnimEffect fx = root.AddComponent<ChargeRunwayAnimEffect>();
-        fx.Init(duration, bossTransform, mat, icon.transform, directionSign);
+        // Floor line under the arrows
+        GameObject floorLine = new GameObject("ChargeFloorRail");
+        floorLine.transform.SetParent(root.transform, false);
+        floorLine.transform.localPosition = new Vector3(directionSign * (startOffset + (laneLength - startOffset) * 0.5f), laneYOffset - 0.85f, 0f);
+        floorLine.transform.localScale = new Vector3(laneLength - startOffset + 1.2f, 0.12f, 1f);
+        SpriteRenderer floorSr = floorLine.AddComponent<SpriteRenderer>();
+        floorSr.sprite = GetSquareSprite();
+        floorSr.color = new Color(1f, 0.24f, 0.12f, 0.7f);
+        floorSr.sortingOrder = 4;
+
+        ChargeChevronWaveEffect fx = root.AddComponent<ChargeChevronWaveEffect>();
+        fx.Init(duration, bossTransform, chevrons, icon.transform);
         return root;
     }
 
-    class ChargeRunwayAnimEffect : MonoBehaviour
+    class ChargeChevronWaveEffect : MonoBehaviour
     {
         float duration;
         float elapsed;
         Transform follow;
-        Material runwayMat;
+        SpriteRenderer[] chevrons;
         Transform iconTransform;
-        float dirSign;
         Vector3 iconBasePos;
 
-        public void Init(float dur, Transform followTarget, Material mat, Transform icon, float direction)
+        public void Init(float dur, Transform followTarget, SpriteRenderer[] arrows, Transform icon)
         {
             duration = Mathf.Max(0.05f, dur);
             follow = followTarget;
-            runwayMat = mat;
+            chevrons = arrows;
             iconTransform = icon;
-            dirSign = direction;
             if (iconTransform != null)
                 iconBasePos = iconTransform.localPosition;
         }
@@ -122,64 +114,70 @@ public static class BossTelegraphVFX
             if (follow != null)
                 transform.position = follow.position;
 
-            if (runwayMat != null)
+            if (chevrons != null && chevrons.Length > 0)
             {
-                // Scroll hazard chevrons rapidly in the charge direction!
-                Vector2 off = runwayMat.mainTextureOffset;
-                off.x -= dirSign * Time.deltaTime * 6.5f;
-                runwayMat.mainTextureOffset = off;
+                // Light wave moving along the arrows
+                float waveHead = (elapsed * 22f) % (chevrons.Length + 3f);
+                for (int i = 0; i < chevrons.Length; i++)
+                {
+                    if (chevrons[i] == null) continue;
+                    float dist = waveHead - i;
+                    float lit = (dist >= 0f && dist <= 3.5f) ? Mathf.Clamp01(1f - dist / 3.5f) : 0f;
+                    Color baseRed = new Color(1f, 0.22f, 0.1f, 0.28f);
+                    Color brightGold = new Color(1f, 0.94f, 0.36f, 1f);
+                    chevrons[i].color = Color.Lerp(baseRed, brightGold, lit);
 
-                float pulse = 0.72f + 0.28f * Mathf.Abs(Mathf.Sin(elapsed * 24f));
-                runwayMat.color = new Color(1f, 1f, 1f, pulse);
+                    float baseMag = 1.75f + lit * 0.45f;
+                    float signX = chevrons[i].transform.localScale.x >= 0f ? 1f : -1f;
+                    chevrons[i].transform.localScale = new Vector3(signX * baseMag, baseMag, 1f);
+                }
             }
 
             if (iconTransform != null)
             {
                 float bounce = Mathf.Abs(Mathf.Sin(elapsed * 18f)) * 0.45f;
                 iconTransform.localPosition = iconBasePos + Vector3.up * bounce;
-                float s = 2.15f + Mathf.Abs(Mathf.Sin(elapsed * 22f)) * 0.35f;
+                float s = 2.1f + Mathf.Abs(Mathf.Sin(elapsed * 22f)) * 0.35f;
                 iconTransform.localScale = Vector3.one * s;
             }
 
             if (elapsed >= duration)
-            {
-                if (runwayMat != null)
-                    Destroy(runwayMat);
                 Destroy(gameObject);
-            }
         }
     }
 
-    static Texture2D GetScrollingChevronTexture(bool pointingRight)
+    static Sprite GetChevronRightSprite()
     {
-        const int size = 32;
-        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        tex.filterMode = FilterMode.Point;
-        tex.wrapMode = TextureWrapMode.Repeat;
+        if (cachedChevronRightSprite != null)
+            return cachedChevronRightSprite;
 
-        Color bg = new Color(0.55f, 0.05f, 0.04f, 0.42f);
-        Color chevronYellow = new Color(1f, 0.82f, 0.12f, 0.96f);
-        Color chevronRed = new Color(1f, 0.24f, 0.1f, 0.92f);
-
-        for (int y = 0; y < size; y++)
+        string[] rows =
         {
-            int dy = Mathf.Abs(y - size / 2);
-            for (int x = 0; x < size; x++)
-            {
-                int sx = pointingRight ? x : (size - 1 - x);
-                // Crisp chevron ">>" band
-                int band = (sx + dy) % size;
-                if (band < 7)
-                    tex.SetPixel(x, y, chevronYellow);
-                else if (band < 12)
-                    tex.SetPixel(x, y, chevronRed);
-                else
-                    tex.SetPixel(x, y, bg);
-            }
-        }
+            "....OOOOO.......",
+            "....OWWWOO......",
+            ".....OWWWOO.....",
+            "......OWWWOO....",
+            ".......OWWWOO...",
+            "........OWWWOO..",
+            ".........OWWWOO.",
+            "..........OWWWWO",
+            "..........OWWWWO",
+            ".........OWWWOO.",
+            "........OWWWOO..",
+            ".......OWWWOO...",
+            "......OWWWOO....",
+            ".....OWWWOO.....",
+            "....OWWWOO......",
+            "....OOOOO......."
+        };
 
-        tex.Apply();
-        return tex;
+        cachedChevronRightSprite = LootPickup.BuildPixelSprite(rows, c => c switch
+        {
+            'O' => new Color(0.12f, 0.04f, 0.04f, 0.95f),
+            'W' => Color.white,
+            _ => Color.clear
+        }, 16f);
+        return cachedChevronRightSprite;
     }
 
     public static GameObject SpawnShowerColumns(

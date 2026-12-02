@@ -1,11 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-/// <summary>
-/// Plays a cartoony pop sound on UI button hover/click using unscaled audio
-/// (works even while Time.timeScale == 0 in Pause / Death screens).
-/// Drop any Mixkit/Kenney pop clip into the Inspector slots, or use the built-in procedural pop synth!
-/// </summary>
 public class UIButtonSFX : MonoBehaviour, IPointerEnterHandler, IPointerClickHandler
 {
     [SerializeField] AudioClip clickPopClip;

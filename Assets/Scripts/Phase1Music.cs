@@ -10,12 +10,7 @@ public class Phase1Music : MonoBehaviour
         if (soundtrack == null)
             return;
 
-        AudioSource source = gameObject.AddComponent<AudioSource>();
-        source.clip = soundtrack;
-        source.loop = true;
-        source.playOnAwake = false;
-        source.spatialBlend = 0f;
-        source.volume = volume;
-        source.Play();
+        // Uses persistent music host so Phase 1 death scene reloads continue the track seamlessly!
+        SceneMusicPlayer.PlayOrContinue(soundtrack, volume);
     }
 }

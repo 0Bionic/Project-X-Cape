@@ -1,45 +1,37 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>
-/// Phase 3-2 Glorb Combat:
-/// - 4-Directional Melee (Left/Right/Up/Down-Pogo) with separate rotatable cyan slash arc VFX
-/// - Hollow Knight-style Nail Pogo bounce + dash/air-jump reset
-/// - Capped 1-per-air-chain Up-Slash jump refresh (prevents infinite ceiling flight)
-/// - Finite ammo synced with PlayerProgress + stretch Laser Blaster override
-/// - Alien Charge meter built by Melee/Pogo hits -> summon guaranteed supply drop on [Q] (or optional full-charge pogo proc)
-/// </summary>
 public class Phase3PlayerCombat : MonoBehaviour
 {
     [Header("4-Directional Melee & Nail Pogo")]
-    [SerializeField] Key meleeKey = Key.F;
     [SerializeField, Min(0.1f)] float meleeDamage = 15f;
     [SerializeField, Min(0.05f)] float meleeCooldown = 0.32f;
     [SerializeField, Min(0.1f)] float meleeReach = 2.0f;
     [SerializeField, Min(0.2f)] float meleeRadius = 1.65f;
     [SerializeField] Vector2 meleeVertOffset = new Vector2(0f, 0.1f);
     [SerializeField] bool aimMeleeToMouse;
-    [Tooltip("Multiplier of Glorb's ScaledJumpSpeed applied on a successful Down-Slash Pogo hit.")]
     [SerializeField, Range(0.5f, 1.3f)] float pogoBounceMultiplier = 0.92f;
-    [Tooltip("Grants at most 1 bonus air-jump refresh per airborne chain on an Up-Slash hit (recharges on landing or Down-Pogo).")]
     [SerializeField] bool allowUpSlashSingleJumpRefresh = true;
     [SerializeField, Min(0f)] float meleeHitstopSeconds = 0.035f;
     [SerializeField, Min(0f)] float meleeShakeIntensity = 0.18f;
+    [Tooltip("Animator-driven Slash VFX prefab (preferred). Falls back to sprite frames if unassigned.")]
+    [SerializeField] GameObject slashVfxPrefab;
     [SerializeField] Sprite slashSpriteOverride;
-    [Tooltip("Optional multi-frame animated slash arc (e.g. PixelBurstFX slash_ice_00..07). Oriented facing UP at 0 deg.")]
     [SerializeField] Sprite[] slashAnimationFrames;
     [SerializeField, Min(1f)] float slashFrameRate = 48f;
     [SerializeField] Color meleeAttackColor = new Color(0.45f, 0.95f, 1f, 0.95f);
 
-    [Header("Gun & Accelerating Plasma Bullets (Left Click)")]
+    [Header("Gun, Magazine & Accelerating Plasma Bullets")]
     [SerializeField] PlayerBullet bulletPrefab;
     [SerializeField] Transform firePoint;
-    [SerializeField, Min(1)] int maxAmmo = 24;
-    [SerializeField, Min(0)] int debugStartingAmmo = 18;
+    [SerializeField, Min(1)] int magazineSize = 8;
+    [SerializeField, Min(1)] int maxReserveAmmo = 24;
+    [SerializeField, Min(0)] int debugStartingTotalAmmo = 24;
+    [SerializeField, Min(0.15f)] float reloadDuration = 0.85f;
     [SerializeField, Min(0.1f)] float bulletDamage = 5f;
-    [Tooltip("Starting muzzle speed (stays above Glorb's ~20 run speed, then accelerates smoothly to bulletMaxSpeed).")]
     [SerializeField, Min(1f)] float bulletSpeed = 28f;
     [SerializeField, Min(0f)] float bulletAcceleration = 110f;
     [SerializeField, Min(1f)] float bulletMaxSpeed = 74f;
@@ -57,12 +49,10 @@ public class Phase3PlayerCombat : MonoBehaviour
     [SerializeField] Color laserColor = new Color(0.18f, 0.96f, 1f, 1f);
 
     [Header("Glorb Alien Charge Ability (Built by Melee & Pogo)")]
-    [SerializeField] Key alienAbilityKey = Key.Q;
     [SerializeField, Min(10f)] float maxAlienCharge = 100f;
     [SerializeField, Min(1f)] float chargePerMeleeHit = 18f;
     [SerializeField, Min(1f)] float chargePerPogoHit = 25f;
     [SerializeField, Min(0.5f)] float alienAbilityCooldown = 4f;
-    [Tooltip("If enabled, landing a Down-Pogo while Alien Charge is 100% automatically triggers the supply summon too.")]
     [SerializeField] bool autoTriggerOnFullChargePogo = true;
     [SerializeField] Color alienSummonBeamColor = new Color(0.2f, 1f, 0.88f, 0.85f);
 
@@ -72,14 +62,21 @@ public class Phase3PlayerCombat : MonoBehaviour
     [SerializeField] AudioClip meleeSlashClip;
     [SerializeField] AudioClip pogoClangClip;
     [SerializeField] AudioClip dryFireClip;
+    [SerializeField] AudioClip reloadClip;
 
     public event Action<int, int> OnAmmoChanged;
+    public event Action<int, int, int, bool> OnMagAmmoChanged;
     public event Action<float, float> OnAlienChargeChanged;
     public event Action<float, float> OnLaserBlasterTimerChanged;
     public event Action OnDryFire;
 
-    public int CurrentAmmo { get; private set; }
-    public int MaxAmmo => maxAmmo;
+    public int CurrentMag { get; private set; }
+    public int MagazineSize => magazineSize;
+    public int ReserveAmmo { get; private set; }
+    public int MaxReserveAmmo => maxReserveAmmo;
+    public int CurrentAmmo => CurrentMag + ReserveAmmo;
+    public int MaxAmmo => magazineSize + maxReserveAmmo;
+    public bool IsReloading { get; private set; }
     public float CurrentAlienCharge { get; private set; }
     public float MaxAlienCharge => maxAlienCharge;
     public bool IsAlienAbilityReady => CurrentAlienCharge >= maxAlienCharge && alienCooldownTimer <= 0f;
@@ -89,6 +86,7 @@ public class Phase3PlayerCombat : MonoBehaviour
     Phase1CameraFollow cameraFollow;
     SpriteRenderer activeSpriteRenderer;
     Camera mainCam;
+    Coroutine reloadCoroutine;
     float meleeTimer;
     float fireTimer;
     float alienCooldownTimer;
@@ -111,11 +109,13 @@ public class Phase3PlayerCombat : MonoBehaviour
         UpdateActiveSpriteRender();
 
         PlayerProgress progress = PlayerProgress.EnsureExists();
-        progress.InitializeIfNeeded(3, debugStartingAmmo, maxAmmo);
-        maxAmmo = Mathf.Max(maxAmmo, progress.MaxAmmo);
-        CurrentAmmo = Mathf.Clamp(progress.CurrentAmmo, 0, maxAmmo);
+        progress.InitializeIfNeeded(3, debugStartingTotalAmmo, MaxAmmo);
+        int total = Mathf.Clamp(progress.CurrentAmmo, 0, MaxAmmo);
 
-        OnAmmoChanged?.Invoke(CurrentAmmo, maxAmmo);
+        CurrentMag = Mathf.Min(magazineSize, total);
+        ReserveAmmo = Mathf.Clamp(total - CurrentMag, 0, maxReserveAmmo);
+        NotifyAmmoChanged();
+
         OnAlienChargeChanged?.Invoke(CurrentAlienCharge, maxAlienCharge);
         OnLaserBlasterTimerChanged?.Invoke(0f, 1f);
     }
@@ -142,22 +142,25 @@ public class Phase3PlayerCombat : MonoBehaviour
         if (activeSpriteRenderer == null || !activeSpriteRenderer.enabled)
             UpdateActiveSpriteRender();
 
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard[meleeKey].wasPressedThisFrame && meleeTimer <= 0f)
+        if (InputBindings.WasPressedThisFrame(GameAction.Melee) && meleeTimer <= 0f)
         {
-            DoMeleeAttack(keyboard);
+            DoMeleeAttack();
             meleeTimer = meleeCooldown;
         }
 
-        if (keyboard != null && keyboard[alienAbilityKey].wasPressedThisFrame && IsAlienAbilityReady)
+        if (InputBindings.WasPressedThisFrame(GameAction.AlienAbility) && IsAlienAbilityReady)
         {
             TriggerAlienSupplySummon();
         }
 
-        Mouse mouse = Mouse.current;
-        if (mouse != null && mouse.leftButton.isPressed && fireTimer <= 0f)
+        if (InputBindings.WasPressedThisFrame(GameAction.Reload))
         {
-            TryShoot(mouse);
+            TryStartReload();
+        }
+
+        if (InputBindings.IsPressed(GameAction.Shoot) && fireTimer <= 0f)
+        {
+            TryShoot();
         }
     }
 
@@ -166,11 +169,11 @@ public class Phase3PlayerCombat : MonoBehaviour
         if (amount <= 0)
             return;
 
-        CurrentAmmo = Mathf.Clamp(CurrentAmmo + amount, 0, maxAmmo);
-        if (PlayerProgress.Instance != null)
-            PlayerProgress.Instance.SetCurrentAmmo(CurrentAmmo, maxAmmo);
+        ReserveAmmo = Mathf.Clamp(ReserveAmmo + amount, 0, maxReserveAmmo);
+        NotifyAmmoChanged();
 
-        OnAmmoChanged?.Invoke(CurrentAmmo, maxAmmo);
+        if (CurrentMag <= 0 && !IsReloading)
+            TryStartReload();
     }
 
     public void ActivateLaserBlaster(float duration)
@@ -178,6 +181,41 @@ public class Phase3PlayerCombat : MonoBehaviour
         laserMaxDuration = Mathf.Max(1f, duration);
         laserTimer = laserMaxDuration;
         OnLaserBlasterTimerChanged?.Invoke(laserTimer, laserMaxDuration);
+    }
+
+    void TryStartReload()
+    {
+        if (IsReloading || CurrentMag >= magazineSize || ReserveAmmo <= 0)
+            return;
+
+        reloadCoroutine = StartCoroutine(ReloadRoutine());
+    }
+
+    IEnumerator ReloadRoutine()
+    {
+        IsReloading = true;
+        UIButtonSFX.PlayClip(reloadClip, 0.72f);
+        NotifyAmmoChanged();
+
+        yield return new WaitForSeconds(reloadDuration);
+
+        int needed = magazineSize - CurrentMag;
+        int transfer = Mathf.Min(needed, ReserveAmmo);
+        CurrentMag += transfer;
+        ReserveAmmo -= transfer;
+
+        IsReloading = false;
+        reloadCoroutine = null;
+        NotifyAmmoChanged();
+    }
+
+    void NotifyAmmoChanged()
+    {
+        if (PlayerProgress.Instance != null)
+            PlayerProgress.Instance.SetCurrentAmmo(CurrentAmmo, MaxAmmo);
+
+        OnAmmoChanged?.Invoke(CurrentAmmo, MaxAmmo);
+        OnMagAmmoChanged?.Invoke(CurrentMag, magazineSize, ReserveAmmo, IsReloading);
     }
 
     void UpdateActiveSpriteRender()
@@ -204,11 +242,12 @@ public class Phase3PlayerCombat : MonoBehaviour
         return Vector2.right;
     }
 
-    Vector2 GetMouseAimDirection(Vector2 origin, Mouse mouse)
+    Vector2 GetMouseAimDirection(Vector2 origin)
     {
         if (mainCam == null)
             mainCam = Camera.main;
 
+        Mouse mouse = Mouse.current;
         if (mainCam == null || mouse == null)
             return GetDirectionFacing();
 
@@ -220,10 +259,10 @@ public class Phase3PlayerCombat : MonoBehaviour
         return dir.sqrMagnitude > 0.001f ? dir.normalized : GetDirectionFacing();
     }
 
-    Vector2 ResolveMeleeDirection(Keyboard keyboard)
+    Vector2 ResolveMeleeDirection()
     {
-        bool holdingUp = keyboard != null && (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed);
-        bool holdingDown = keyboard != null && (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed);
+        bool holdingUp = InputBindings.IsPressed(GameAction.MoveUp);
+        bool holdingDown = InputBindings.IsPressed(GameAction.MoveDown);
         bool grounded = controller == null || controller.IsGrounded;
 
         if (holdingUp && !holdingDown)
@@ -232,18 +271,18 @@ public class Phase3PlayerCombat : MonoBehaviour
         if (holdingDown && !holdingUp && !grounded)
             return Vector2.down;
 
-        if (aimMeleeToMouse && Mouse.current != null)
+        if (aimMeleeToMouse)
         {
-            Vector2 aim = GetMouseAimDirection(transform.position, Mouse.current);
+            Vector2 aim = GetMouseAimDirection(transform.position);
             return aim.x >= 0f ? Vector2.right : Vector2.left;
         }
 
         return GetDirectionFacing();
     }
 
-    void DoMeleeAttack(Keyboard keyboard)
+    void DoMeleeAttack()
     {
-        Vector2 dir = ResolveMeleeDirection(keyboard);
+        Vector2 dir = ResolveMeleeDirection();
         bool isUpSlash = dir.y > 0.5f;
         bool isDownSlash = dir.y < -0.5f;
 
@@ -268,7 +307,6 @@ public class Phase3PlayerCombat : MonoBehaviour
             if (hit.GetComponentInParent<Phase1Controller>() != null)
                 continue;
 
-            // Never pogo or damage vertical shower missiles or drone lasers.
             if (hit.GetComponentInParent<ElonRocketProjectile>() != null)
                 continue;
 
@@ -364,34 +402,45 @@ public class Phase3PlayerCombat : MonoBehaviour
         Destroy(beam, 0.25f);
     }
 
-    void TryShoot(Mouse mouse)
+    void TryShoot()
     {
         bool laserActive = IsLaserBlasterActive;
-        if (!laserActive && CurrentAmmo <= 0)
-        {
-            fireTimer = 0.22f;
-            UIButtonSFX.PlayClip(dryFireClip, 0.75f);
-            OnDryFire?.Invoke();
-            return;
-        }
-
         if (!laserActive)
         {
-            CurrentAmmo = Mathf.Max(0, CurrentAmmo - 1);
-            if (PlayerProgress.Instance != null)
-                PlayerProgress.Instance.SetCurrentAmmo(CurrentAmmo, maxAmmo);
-            OnAmmoChanged?.Invoke(CurrentAmmo, maxAmmo);
+            if (IsReloading)
+                return;
+
+            if (CurrentMag <= 0)
+            {
+                if (ReserveAmmo > 0)
+                {
+                    TryStartReload();
+                }
+                else
+                {
+                    fireTimer = 0.24f;
+                    UIButtonSFX.PlayClip(dryFireClip, 0.75f);
+                    OnDryFire?.Invoke();
+                }
+                return;
+            }
+
+            CurrentMag = Mathf.Max(0, CurrentMag - 1);
+            NotifyAmmoChanged();
+
+            if (CurrentMag == 0 && ReserveAmmo > 0)
+                TryStartReload();
         }
 
         UIButtonSFX.PlayClip(laserActive ? shootLaserClip : shootPlasmaClip, laserActive ? 0.65f : 0.58f);
-        ShootBullet(mouse, laserActive);
+        ShootBullet(laserActive);
         fireTimer = laserActive ? laserCooldown : firingCooldown;
     }
 
-    void ShootBullet(Mouse mouse, bool isLaser)
+    void ShootBullet(bool isLaser)
     {
         Vector2 baseOrigin = firePoint != null ? (Vector2)firePoint.position : (Vector2)transform.position;
-        Vector2 dir = GetMouseAimDirection(baseOrigin, mouse);
+        Vector2 dir = GetMouseAimDirection(baseOrigin);
         Vector2 spawnPos = firePoint != null ? baseOrigin : baseOrigin + dir * muzzleOffset;
 
         PlayerBullet bullet = (!isLaser && bulletPrefab != null)
@@ -428,6 +477,18 @@ public class Phase3PlayerCombat : MonoBehaviour
 
     void SpawnSlashVisual(Vector2 center, Vector2 dir)
     {
+        // Use animated slash prefab if set
+        if (slashVfxPrefab != null)
+        {
+            float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
+            GameObject vfx = Instantiate(slashVfxPrefab, center, Quaternion.Euler(0f, 0f, angle));
+            vfx.transform.localScale = Vector3.one * (meleeRadius * 1.45f);
+            SpriteRenderer vfxSr = vfx.GetComponentInChildren<SpriteRenderer>();
+            if (vfxSr != null)
+                vfxSr.sortingOrder = activeSpriteRenderer != null ? activeSpriteRenderer.sortingOrder + 2 : 6;
+            return;
+        }
+
         GameObject slash = new GameObject("MeleeSlashVFX");
         slash.transform.position = center;
 
@@ -436,7 +497,6 @@ public class Phase3PlayerCombat : MonoBehaviour
 
         if (slashAnimationFrames != null && slashAnimationFrames.Length > 0)
         {
-            // PixelBurstFX slash_ice frames arc UP at 0 deg -> subtract 90 deg so they face dir cleanly!
             float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
             slash.transform.rotation = Quaternion.Euler(0f, 0f, angle);
             slash.transform.localScale = Vector3.one * (meleeRadius * 1.45f);

@@ -7,13 +7,6 @@ public enum HitMaterialType
     Metallic
 }
 
-/// <summary>
-/// Shared damage feedback helper for Elon, Goons, and Drones:
-/// - Crisp 0.06s pure-white hit-flash (solid-white shader material swap, zero extra sprites needed)
-/// - Directional ParticleSystem impact bursts (Organic = red blood/ink droplets; Metallic = sparks + tumbling metal scraps)
-/// - Optional low-HP damage smoke/spark trail
-/// - Global micro-hitstop helper (uses unscaled time so Pause/Death time scales are respected safely)
-/// </summary>
 public class HitFeedback2D : MonoBehaviour
 {
     [Header("Flash & Material Type")]

@@ -1,10 +1,6 @@
 using System;
 using UnityEngine;
 
-/// <summary>
-/// Persists global audio and display/accessibility preferences via PlayerPrefs
-/// for both Main Menu and Pause Settings panels.
-/// </summary>
 public static class GameSettings
 {
     const string KeyMasterVolume = "PX_MasterVolume";

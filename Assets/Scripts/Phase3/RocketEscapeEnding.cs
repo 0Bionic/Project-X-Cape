@@ -3,14 +3,6 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>
-/// Manages the Phase 3-2 Victory Ending Sequence once Elon Musk hits 0 HP:
-/// 1. Elon's giant pixel face pops off the rocket and tumbles into the abyss.
-/// 2. The empty SpaceX rocket (with glowing cyan hatch) descends upright onto a reachable spot.
-/// 3. Glorb walks up and presses [E] to board the rocket.
-/// 4. Glorb hops inside, thrusters roar with flame/smoke, and the rocket blasts off into space!
-/// 5. Triggers OnEscapeCompleted -> Mission Complete Victory screen.
-/// </summary>
 public class RocketEscapeEnding : MonoBehaviour
 {
     public static event Action OnReadyToBoard;
@@ -84,8 +76,7 @@ public class RocketEscapeEnding : MonoBehaviour
             boardPromptIndicator.transform.localScale = Vector3.one * s;
         }
 
-        Keyboard kb = Keyboard.current;
-        if (inRange && kb != null && kb[boardKey].wasPressedThisFrame)
+        if (inRange && InputBindings.WasPressedThisFrame(GameAction.Interact))
         {
             StartCoroutine(BoardAndBlastOffRoutine());
         }
@@ -96,7 +87,7 @@ public class RocketEscapeEnding : MonoBehaviour
         if (rocketRoot == null)
             yield break;
 
-        // Freeze physics on boss body so we can smoothly glide it to a clean upright landing
+        // Stop boss physics so the rocket can land smoothly
         Rigidbody2D rb = rocketRoot.GetComponent<Rigidbody2D>();
         if (rb != null)
         {
@@ -105,12 +96,12 @@ public class RocketEscapeEnding : MonoBehaviour
             rb.bodyType = RigidbodyType2D.Kinematic;
         }
 
-        // Disable all boss colliders so Glorb can walk freely up to the boarding hatch
+        // Turn off boss hitboxes so player can walk up to the rocket
         Collider2D[] cols = rocketRoot.GetComponentsInChildren<Collider2D>(true);
         for (int i = 0; i < cols.Length; i++)
             cols[i].enabled = false;
 
-        // Swap rocket to empty SpaceX hull with glowing cyan hatch & pop Elon's angry face off!
+        // Swap to empty rocket sprite and pop Elon face off
         if (rocketRenderer != null && emptyRocketSprite != null)
             rocketRenderer.sprite = emptyRocketSprite;
 
@@ -119,7 +110,7 @@ public class RocketEscapeEnding : MonoBehaviour
         if (cameraFollow != null)
             cameraFollow.Shake(0.6f, 0.45f);
 
-        // Smoothly glide & upright the empty rocket onto the reachable main floor center
+        // Move rocket smoothly to the landing spot
         Vector3 startPos = rocketRoot.position;
         Vector3 endPos = new Vector3(safeLandingPosition.x, safeLandingPosition.y, startPos.z);
         Quaternion startRot = visualTransform != null ? visualTransform.localRotation : Quaternion.identity;
@@ -171,7 +162,7 @@ public class RocketEscapeEnding : MonoBehaviour
         boardPromptIndicator = new GameObject("RocketBoardBeacon");
         boardPromptIndicator.transform.position = rocketRoot.position + new Vector3(0f, 5.2f, 0f);
 
-        // Glowing cyan arrow/beacon above the empty rocket
+        // Marker above the rocket showing where to enter
         GameObject glow = new GameObject("BeaconGlow");
         glow.transform.SetParent(boardPromptIndicator.transform, false);
         glow.transform.localScale = new Vector3(3.2f, 3.2f, 1f);
@@ -193,7 +184,7 @@ public class RocketEscapeEnding : MonoBehaviour
         if (boardPromptIndicator != null)
             Destroy(boardPromptIndicator);
 
-        // Lock player controls and animate Glorb hopping into the cyan hatch
+        // Lock player controls and hop into the rocket
         if (player != null)
         {
             player.SetDeadState(true);
@@ -220,11 +211,11 @@ public class RocketEscapeEnding : MonoBehaviour
             player.gameObject.SetActive(false);
         }
 
-        // Attach fiery rocket thruster exhaust plume
+        // Flame under the rocket
         ParticleSystem exhaust = CreateThrusterExhaust(rocketRoot);
         exhaust.Play();
 
-        // Ignition rumble on launchpad
+        // Shake before takeoff
         Vector3 launchBasePos = rocketRoot.position;
         if (cameraFollow != null)
             cameraFollow.Shake(0.45f, rumbleDuration + 0.6f);
@@ -241,7 +232,7 @@ public class RocketEscapeEnding : MonoBehaviour
         }
         rocketRoot.position = launchBasePos;
 
-        // Smooth accelerating blastoff straight into space!
+        // Fly up off the screen
         float speed = 4f;
         float flyElapsed = 0f;
         while (flyElapsed < liftoffWatchSeconds)
@@ -250,7 +241,7 @@ public class RocketEscapeEnding : MonoBehaviour
             speed = Mathf.MoveTowards(speed, liftoffMaxSpeed, liftoffAcceleration * Time.deltaTime);
             rocketRoot.position += Vector3.up * (speed * Time.deltaTime);
 
-            // Gently pan camera upward with rocket before letting it streak off into space
+            // Follow the rocket upward with the camera
             if (cameraFollow != null && flyElapsed < liftoffWatchSeconds * 0.65f)
             {
                 Vector3 camPos = cameraFollow.transform.position;

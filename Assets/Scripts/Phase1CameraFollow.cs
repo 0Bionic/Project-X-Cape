@@ -125,9 +125,8 @@ public class Phase1CameraFollow : MonoBehaviour
         float targetBlend = 0f;
         if (allowVerticalLook)
         {
-            Keyboard keyboard = Keyboard.current;
-            bool lookingUp = keyboard != null && keyboard.wKey.isPressed;
-            bool lookingDown = keyboard != null && keyboard.sKey.isPressed;
+            bool lookingUp = InputBindings.IsPressed(GameAction.MoveUp);
+            bool lookingDown = InputBindings.IsPressed(GameAction.MoveDown);
 
             if (lookingUp && !lookingDown)
                 targetBlend = 1f;

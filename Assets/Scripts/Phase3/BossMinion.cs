@@ -1,13 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Stage 2 Sky-Dropped Goon:
-/// - Drops directly from Rocket Elon onto floating platforms or the main floor
-/// - 0.35s drop-in contact grace period so sky-drops are dodgeable
-/// - Deep safety-whisker raycast: allows dropping off floating platforms onto the main floor,
-///   but smoothly decelerates and stops at main-floor ledges overlooking BottomWall_Death!
-/// - Deals contact damage, reacts with organic hit VFX + knockback, and drops loot on death
-/// </summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
 public class BossMinion : MonoBehaviour, IDirectionalDamageable
 {
@@ -129,7 +121,7 @@ public class BossMinion : MonoBehaviour, IDirectionalDamageable
 
         float dir = Mathf.Sign(deltaX);
 
-        // Only run ledge/wall whiskers while grounded so goons fall naturally from Rocket Elon.
+        // Only check edges and walls when on the ground
         if (isGrounded)
         {
             bool safeGroundAhead = HasSafeFloorAhead(dir);
@@ -169,11 +161,6 @@ public class BossMinion : MonoBehaviour, IDirectionalDamageable
         }
     }
 
-    /// <summary>
-    /// Casts a deep downward whisker ahead of the goon's front foot.
-    /// - Floating platform edge -> hits Main Floor below -> returns TRUE (goons can drop onto Main Floor!).
-    /// - Main Floor edge overlooking BottomWall_Death -> hits nothing or death trigger -> returns FALSE (decelerate & stop!).
-    /// </summary>
     bool HasSafeFloorAhead(float dir)
     {
         Bounds b = boxCol.bounds;

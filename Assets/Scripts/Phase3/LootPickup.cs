@@ -7,12 +7,6 @@ public enum LootType
     LaserBlaster
 }
 
-/// <summary>
-/// Minecraft-style boss loot pickup:
-/// Pops upward -> lands on nearest floor/platform -> hovers smoothly ->
-/// magnetically accelerates into Glorb with shrink-absorb animation ->
-/// flickers during its final 3 seconds before despawning.
-/// </summary>
 public class LootPickup : MonoBehaviour
 {
     [Header("Loot Settings")]

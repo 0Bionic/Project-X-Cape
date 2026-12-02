@@ -1,0 +1,663 @@
+fileFormatVersion: 2
+guid: 5131db0d09331324dae991d4e075d089
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 5108677279334004444
+    second: ProjectXCape_TitleLogo_0
+  - first:
+      213: -9159022368791061902
+    second: ProjectXCape_TitleLogo_1
+  - first:
+      213: -2990583878961358332
+    second: ProjectXCape_TitleLogo_2
+  - first:
+      213: 7708102113604074433
+    second: ProjectXCape_TitleLogo_3
+  - first:
+      213: -6829873575387415321
+    second: ProjectXCape_TitleLogo_4
+  - first:
+      213: 7993752619172324597
+    second: ProjectXCape_TitleLogo_5
+  - first:
+      213: 938702254825993348
+    second: ProjectXCape_TitleLogo_6
+  - first:
+      213: -3970780280024929504
+    second: ProjectXCape_TitleLogo_7
+  - first:
+      213: 3256540353457456168
+    second: ProjectXCape_TitleLogo_8
+  - first:
+      213: -931668560302853132
+    second: ProjectXCape_TitleLogo_9
+  - first:
+      213: 3480919733338678355
+    second: ProjectXCape_TitleLogo_10
+  - first:
+      213: 883754826555640940
+    second: ProjectXCape_TitleLogo_11
+  - first:
+      213: 5631638003326221469
+    second: ProjectXCape_TitleLogo_12
+  - first:
+      213: 2948343439434792830
+    second: ProjectXCape_TitleLogo_13
+  - first:
+      213: 3830528560533878821
+    second: ProjectXCape_TitleLogo_14
+  - first:
+      213: 5344676078193895075
+    second: ProjectXCape_TitleLogo_15
+  - first:
+      213: 7720253873151235023
+    second: ProjectXCape_TitleLogo_16
+  - first:
+      213: -5377909225234056696
+    second: ProjectXCape_TitleLogo_17
+  - first:
+      213: 1199025253105650884
+    second: ProjectXCape_TitleLogo_18
+  - first:
+      213: -2019468926902635382
+    second: ProjectXCape_TitleLogo_19
+  - first:
+      213: -7070696891302718524
+    second: ProjectXCape_TitleLogo_20
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_0
+      rect:
+        serializedVersion: 2
+        x: 122
+        y: 109
+        width: 646
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd6ffca2beaa5e640800000000000000
+      internalID: 5108677279334004444
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_1
+      rect:
+        serializedVersion: 2
+        x: 187
+        y: 93
+        width: 1201
+        height: 229
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27a1a52aead94e080800000000000000
+      internalID: -9159022368791061902
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_2
+      rect:
+        serializedVersion: 2
+        x: 444
+        y: 51
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40a9f7f8ecf4f76d0800000000000000
+      internalID: -2990583878961358332
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_3
+      rect:
+        serializedVersion: 2
+        x: 470
+        y: 51
+        width: 16
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1cbfec5780ea8fa60800000000000000
+      internalID: 7708102113604074433
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_4
+      rect:
+        serializedVersion: 2
+        x: 494
+        y: 51
+        width: 19
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ecb43e5b2a6731a0800000000000000
+      internalID: -6829873575387415321
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_5
+      rect:
+        serializedVersion: 2
+        x: 521
+        y: 51
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f46d1887a38fee60800000000000000
+      internalID: 7993752619172324597
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_6
+      rect:
+        serializedVersion: 2
+        x: 548
+        y: 51
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 484f2c03ab0f60d00800000000000000
+      internalID: 938702254825993348
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_7
+      rect:
+        serializedVersion: 2
+        x: 604
+        y: 51
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02becf79f54f4e8c0800000000000000
+      internalID: -3970780280024929504
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_8
+      rect:
+        serializedVersion: 2
+        x: 627
+        y: 51
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8248e84923e813d20800000000000000
+      internalID: 3256540353457456168
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_9
+      rect:
+        serializedVersion: 2
+        x: 683
+        y: 51
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f3bfbe616c0213f0800000000000000
+      internalID: -931668560302853132
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_10
+      rect:
+        serializedVersion: 2
+        x: 709
+        y: 51
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 354ac450e06be4030800000000000000
+      internalID: 3480919733338678355
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_11
+      rect:
+        serializedVersion: 2
+        x: 733
+        y: 51
+        width: 21
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c6cc269155ab34c00800000000000000
+      internalID: 883754826555640940
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_12
+      rect:
+        serializedVersion: 2
+        x: 761
+        y: 51
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9c79d32de8972e40800000000000000
+      internalID: 5631638003326221469
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_13
+      rect:
+        serializedVersion: 2
+        x: 787
+        y: 51
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7f3d57bcbe9ae820800000000000000
+      internalID: 2948343439434792830
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_14
+      rect:
+        serializedVersion: 2
+        x: 810
+        y: 51
+        width: 21
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5283c984e65c82530800000000000000
+      internalID: 3830528560533878821
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_15
+      rect:
+        serializedVersion: 2
+        x: 854
+        y: 51
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a66648639a1c2a40800000000000000
+      internalID: 5344676078193895075
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_16
+      rect:
+        serializedVersion: 2
+        x: 878
+        y: 51
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc353057ef9d32b60800000000000000
+      internalID: 7720253873151235023
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_17
+      rect:
+        serializedVersion: 2
+        x: 904
+        y: 51
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 80ab0a39d04dd55b0800000000000000
+      internalID: -5377909225234056696
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_18
+      rect:
+        serializedVersion: 2
+        x: 928
+        y: 51
+        width: 21
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ccc5107d1bc3a010800000000000000
+      internalID: 1199025253105650884
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_19
+      rect:
+        serializedVersion: 2
+        x: 956
+        y: 51
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a847709e5b769f3e0800000000000000
+      internalID: -2019468926902635382
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ProjectXCape_TitleLogo_20
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 51
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c35177b3a6dfdd90800000000000000
+      internalID: -7070696891302718524
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      ProjectXCape_TitleLogo_0: 5108677279334004444
+      ProjectXCape_TitleLogo_1: -9159022368791061902
+      ProjectXCape_TitleLogo_10: 3480919733338678355
+      ProjectXCape_TitleLogo_11: 883754826555640940
+      ProjectXCape_TitleLogo_12: 5631638003326221469
+      ProjectXCape_TitleLogo_13: 2948343439434792830
+      ProjectXCape_TitleLogo_14: 3830528560533878821
+      ProjectXCape_TitleLogo_15: 5344676078193895075
+      ProjectXCape_TitleLogo_16: 7720253873151235023
+      ProjectXCape_TitleLogo_17: -5377909225234056696
+      ProjectXCape_TitleLogo_18: 1199025253105650884
+      ProjectXCape_TitleLogo_19: -2019468926902635382
+      ProjectXCape_TitleLogo_2: -2990583878961358332
+      ProjectXCape_TitleLogo_20: -7070696891302718524
+      ProjectXCape_TitleLogo_3: 7708102113604074433
+      ProjectXCape_TitleLogo_4: -6829873575387415321
+      ProjectXCape_TitleLogo_5: 7993752619172324597
+      ProjectXCape_TitleLogo_6: 938702254825993348
+      ProjectXCape_TitleLogo_7: -3970780280024929504
+      ProjectXCape_TitleLogo_8: 3256540353457456168
+      ProjectXCape_TitleLogo_9: -931668560302853132
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

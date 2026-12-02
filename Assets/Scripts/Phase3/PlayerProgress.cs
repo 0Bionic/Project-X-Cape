@@ -1,10 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Persists Glorb's cross-phase progression (max/current hearts and collected ammo)
-/// across Phase 1 -> Phase 2 -> Phase 3-1 -> Phase 3-2 scene transitions.
-/// </summary>
 public class PlayerProgress : MonoBehaviour
 {
     public static PlayerProgress Instance { get; private set; }
@@ -53,9 +49,6 @@ public class PlayerProgress : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
-    /// <summary>
-    /// Initializes stats for standalone scene testing when entering a scene directly from the Editor.
-    /// </summary>
     public void InitializeIfNeeded(int fallbackHearts, int fallbackAmmo, int fallbackMaxAmmo)
     {
         if (HasInitializedStats)
@@ -69,9 +62,6 @@ public class PlayerProgress : MonoBehaviour
         HasInitializedStats = true;
     }
 
-    /// <summary>
-    /// Call at the end of Phase 1 to award the +2 hearts upgrade (1 -> 3 hearts entering Phase 2).
-    /// </summary>
     public void GrantPhase1CompletionUpgrade()
     {
         MaxHearts = Mathf.Clamp(basePostPhase1Hearts, 1, maxAllowedHearts);
@@ -82,9 +72,6 @@ public class PlayerProgress : MonoBehaviour
         HasInitializedStats = true;
     }
 
-    /// <summary>
-    /// Call when Glorb finds a bonus heart container during Phase 2 or Phase 3-1 exploration.
-    /// </summary>
     public void AddMaxHeart(int amount = 1, bool alsoHeal = true)
     {
         if (!HasInitializedStats)
@@ -95,9 +82,6 @@ public class PlayerProgress : MonoBehaviour
             CurrentHearts = Mathf.Clamp(CurrentHearts + Mathf.Max(0, amount), 0, MaxHearts);
     }
 
-    /// <summary>
-    /// Call when Glorb picks up ammo during Phase 2, Phase 3-1, or Phase 3-2.
-    /// </summary>
     public void AddAmmo(int amount)
     {
         if (!HasInitializedStats)
@@ -133,10 +117,6 @@ public class PlayerProgress : MonoBehaviour
         PhaseEntryAmmo = CurrentAmmo;
     }
 
-    /// <summary>
-    /// Resets hearts to full and ammo to at least retryDefaultAmmo (preserving higher explored ammo)
-    /// when retrying Phase 3-2 after a full death.
-    /// </summary>
     public void ResetForPhaseRetry(int retryDefaultAmmo)
     {
         if (!HasInitializedStats)

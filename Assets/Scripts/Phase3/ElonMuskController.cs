@@ -3,14 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Phase 3-2 Final Boss — Elon Musk (Weighted Probabilistic State Machine):
-/// - Stage 1 (CarMode): Rock Barrage (reticle-locked 3-4 volley), High-Speed Car Charge, Hovering Laser Drone Spawn (max 2)
-/// - StaggerTransform: Longer tunable stagger + Transformers-style Car -> Rocket morph hook + particle/flash burst
-/// - Stage 2 (RocketMode): Vertical Rocket Shower, 3-Layer Quadratic Bezier U-Swoop Charge with 1:1 rotating CapsuleCollider2D,
-///   and Sky-Dropped Goons (max 2) falling directly from the rocket onto platforms/floor
-/// - Best-practice anti-repeat decay + starvation pity boost + tunable context nudges
-/// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(BoxCollider2D))]
 public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
@@ -64,6 +56,23 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
     [SerializeField, Min(0f)] float lowAmmoSummonBonus = 25f;
     [SerializeField] float elevatedPlayerYThreshold = 1.8f;
 
+    [Header("Arena Lock-In Gate & Anti-Snipe Aggro")]
+    [Tooltip("Keep Elon dormant & invulnerable until Glorb approaches the right edge of SpawnPlatform, then ignite the laser gate behind him.")]
+    [SerializeField] bool requireArenaEntry = true;
+    [Tooltip("X threshold on SpawnPlatform where the laser gate ignites behind Glorb (cramping him to ~5.5 units so he must cross onto Floor) and Elon wakes up.")]
+    [SerializeField] float spawnGateTriggerX = -30.5f;
+    [Tooltip("X position on SpawnPlatform where the Security Laser Gate initially activates (seated flush on SpawnPlatform).")]
+    [SerializeField] float spawnLaserGateX = -31.8f;
+    [Tooltip("X threshold once Glorb crosses onto the main Floor, advancing the laser gate to lock the main arena.")]
+    [SerializeField] float floorLockTriggerX = -15.2f;
+    [Tooltip("X position at the left lip of Floor where the laser gate locks Glorb into the main boss arena.")]
+    [SerializeField] float floorLaserGateX = -16.05f;
+    [Tooltip("Animator-driven SpaceY Security Laser Gate prefab.")]
+    [SerializeField] GameObject laserGatePrefab;
+    [Tooltip("Extra CarCharge weight when Glorb stays far away (> 14 units) trying to snipe.")]
+    [SerializeField, Min(0f)] float farPlayerChargeBonus = 50f;
+    [SerializeField, Min(2f)] float farPlayerDistanceThreshold = 14f;
+
     [Header("Stage 1 (CarMode) — Weights & Movement")]
     [SerializeField, Min(0f)] float carRockBarrageWeight = 40f;
     [SerializeField, Min(0f)] float carChargeWeight = 40f;
@@ -71,7 +80,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
     [SerializeField, Min(0.1f)] float carMaxSpeed = 13f;
     [SerializeField, Min(0.1f)] float carAcceleration = 26f;
     [SerializeField, Min(0.1f)] float carDeceleration = 32f;
-    [SerializeField, Min(0f)] float stopDistance = 7.5f;
+    [SerializeField, Min(0f)] float stopDistance = 4.2f;
     [SerializeField, Range(0.5f, 1f)] float carTopSpeedRatio = 0.85f;
     [SerializeField] float carGravityScale = 2.5f;
     [SerializeField] float carTopSpeedTiltAngle = -8f;
@@ -94,11 +103,12 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
     [SerializeField] float rockSpinSpeed = 420f;
     [SerializeField] Sprite customReticleSprite;
 
-    [Header("Stage 1 — High-Speed Car Charge")]
+    [Header("Stage 1 — High-Speed Car Charge (Option A: 1 Heart + Heavy Smash Knockback)")]
     [SerializeField, Min(5f)] float carChargeSpeed = 34f;
     [SerializeField, Min(0.15f)] float carChargeTelegraphSeconds = 0.52f;
     [SerializeField, Min(0.2f)] float carChargeMaxDuration = 1.35f;
     [SerializeField, Min(0.2f)] float carChargeRecovery = 1.0f;
+    [SerializeField, Min(1f)] float carChargeKnockbackMultiplier = 2.25f;
 
     [Header("Stage 1 — Drone Spawn (Anti-Camping, Max 2)")]
     [SerializeField] ElonHunterDrone hunterDronePrefab;
@@ -184,6 +194,8 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
     [SerializeField] Sprite emptyRocketSprite;
     [SerializeField] Sprite detachedFaceSprite;
     [SerializeField] Vector2 escapeLandingPosition = new Vector2(8.5f, 3.0f);
+    [Tooltip("Animator-driven Explosion VFX prefab (preferred). Falls back to explosionFrames if unassigned.")]
+    [SerializeField] GameObject explosionVfxPrefab;
     [SerializeField] Sprite[] explosionFrames;
 
     [Header("Optional Vetted Sprite Overrides (Auto-Wired by Setup Tool)")]
@@ -218,6 +230,10 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
     bool isBrakingOrStopped = true;
     bool lockCustomVisualRotation;
     bool allowNeutralMovement = true;
+    bool isCarCharging;
+    bool fightActivated;
+    bool lockedOnMainFloor;
+    GameObject arenaLaserGateObj;
     float firePointAbsX;
 
     readonly List<GameObject> activeMinions = new List<GameObject>();
@@ -232,7 +248,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
     float rocketWaypointTimer;
     float rocketBobPhase;
 
-    // Anti-repeat & starvation trackers (3 abilities per stage)
+    // Track recent moves so Elon mixes up his attacks
     int lastCarAbility = -1;
     int carConsecutiveCount;
     readonly int[] carSkipCounts = new int[3];
@@ -318,6 +334,12 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         if (currentStage != activeAppliedStage)
             ApplyStageTransition(currentStage);
 
+        if (fightActivated && !lockedOnMainFloor && currentStage != BossStage.Defeated &&
+            player != null && player.position.x >= floorLockTriggerX)
+        {
+            AdvanceLaserGateToMainFloor();
+        }
+
         CheckStageTransitionsByHealth();
         UpdateFacing();
         UpdateAnimation();
@@ -327,8 +349,12 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
     {
         float dt = Time.fixedDeltaTime;
 
-        if (!allowNeutralMovement)
+        if (!allowNeutralMovement || !fightActivated)
+        {
+            if (!fightActivated && currentStage == BossStage.CarMode)
+                SetHorizontalVelocity(0f);
             return;
+        }
 
         switch (currentStage)
         {
@@ -348,9 +374,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Neutral Spacing & Aerial Patrol
-    // -------------------------------------------------------------------------
+    // Movement between attacks
 
     void FixedUpdateCarNeutral(float dt)
     {
@@ -451,9 +475,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
             Mathf.Max(rocketWaypointMinInterval, rocketWaypointMaxInterval));
     }
 
-    // -------------------------------------------------------------------------
-    // Weighted Probabilistic State Machine Loops
-    // -------------------------------------------------------------------------
+    // Main attack loops
 
     IEnumerator IntroRoutine()
     {
@@ -465,9 +487,28 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
 
     IEnumerator CarModeBrain()
     {
-        // Opening breath so player sees the arena before first telegraph
+        if (requireArenaEntry && !fightActivated)
+        {
+            allowNeutralMovement = false;
+            isBrakingOrStopped = true;
+            SetHorizontalVelocity(0f);
+
+            while (currentStage == BossStage.CarMode && (player == null || player.position.x < spawnGateTriggerX))
+                yield return null;
+
+            if (currentStage != BossStage.CarMode)
+                yield break;
+
+            ActivateArenaFightAndLaserGate();
+        }
+        else
+        {
+            fightActivated = true;
+        }
+
+        // Short pause before Elon starts attacking
         allowNeutralMovement = true;
-        yield return new WaitForSeconds(0.8f);
+        yield return new WaitForSeconds(0.55f);
 
         while (currentStage == BossStage.CarMode)
         {
@@ -532,17 +573,112 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         }
     }
 
+    void ActivateArenaFightAndLaserGate()
+    {
+        if (fightActivated)
+            return;
+
+        fightActivated = true;
+        UIButtonSFX.PlayClip(alarmWarningClip, 0.65f);
+        if (cameraFollow != null)
+            cameraFollow.Shake(0.28f, 0.25f);
+
+        // Turn on the laser gate on the spawn platform behind the player
+        // Leaves very little room so the player has to jump to the main floor
+        bool alreadyOnFloor = player != null && player.position.x >= floorLockTriggerX;
+        if (alreadyOnFloor)
+        {
+            lockedOnMainFloor = true;
+            SpawnOrMoveLaserGate(floorLaserGateX, FindPlatformTopY("Floor", -4.5f));
+        }
+        else
+        {
+            SpawnOrMoveLaserGate(spawnLaserGateX, FindPlatformTopY("SpawnPlatform", -4.4f));
+        }
+    }
+
+    void AdvanceLaserGateToMainFloor()
+    {
+        if (lockedOnMainFloor)
+            return;
+
+        lockedOnMainFloor = true;
+        UIButtonSFX.PlayClip(alarmWarningClip, 0.55f);
+        if (cameraFollow != null)
+            cameraFollow.Shake(0.22f, 0.2f);
+
+        SpawnOrMoveLaserGate(floorLaserGateX, FindPlatformTopY("Floor", -4.5f));
+    }
+
+    static float FindPlatformTopY(string objectName, float fallbackY)
+    {
+        GameObject obj = GameObject.Find(objectName);
+        if (obj == null)
+            return fallbackY;
+
+        BoxCollider2D col = obj.GetComponent<BoxCollider2D>();
+        return col != null ? col.bounds.max.y : obj.transform.position.y;
+    }
+
+    void SpawnOrMoveLaserGate(float worldX, float deckTopY)
+    {
+        Vector3 gatePos = new Vector3(worldX, deckTopY, 0f);
+
+        if (arenaLaserGateObj != null)
+        {
+            arenaLaserGateObj.transform.position = gatePos;
+            return;
+        }
+
+        if (laserGatePrefab != null)
+        {
+            arenaLaserGateObj = Instantiate(laserGatePrefab, gatePos, Quaternion.identity);
+            arenaLaserGateObj.name = "SpaceY_ArenaLockLaserGate";
+            return;
+        }
+
+        // Backup gate if no prefab is set
+        arenaLaserGateObj = new GameObject("SpaceY_ArenaLockLaserGate");
+        arenaLaserGateObj.transform.position = gatePos;
+
+        BoxCollider2D wallCol = arenaLaserGateObj.AddComponent<BoxCollider2D>();
+        wallCol.size = new Vector2(0.85f, 34f);
+        wallCol.offset = new Vector2(0f, 17f);
+        wallCol.isTrigger = false;
+
+        GameObject core = new GameObject("LaserCore");
+        core.transform.SetParent(arenaLaserGateObj.transform, false);
+        core.transform.localPosition = new Vector3(0f, 17f, 0f);
+        core.transform.localScale = new Vector3(0.32f, 34f, 1f);
+        SpriteRenderer coreSr = core.AddComponent<SpriteRenderer>();
+        coreSr.sprite = GetFallbackSprite();
+        coreSr.color = new Color(1f, 0.22f, 0.16f, 0.92f);
+        coreSr.sortingOrder = 11;
+
+        GameObject halo = new GameObject("LaserHalo");
+        halo.transform.SetParent(arenaLaserGateObj.transform, false);
+        halo.transform.localPosition = new Vector3(0f, 17f, 0f);
+        halo.transform.localScale = new Vector3(1.1f, 34f, 1f);
+        SpriteRenderer haloSr = halo.AddComponent<SpriteRenderer>();
+        haloSr.sprite = GetFallbackSprite();
+        haloSr.color = new Color(1f, 0.1f, 0.08f, 0.28f);
+        haloSr.sortingOrder = 10;
+    }
+
     CarAbility RollCarAbility()
     {
         activeDrones.RemoveAll(d => d == null);
         bool canSpawnDrone = activeDrones.Count < maxActiveDrones;
         bool playerElevated = player != null && player.position.y >= elevatedPlayerYThreshold;
+        bool playerFar = player != null && Mathf.Abs(player.position.x - body.position.x) >= farPlayerDistanceThreshold;
         bool lowAmmo = IsPlayerLowOnAmmo();
+
+        float chargeBonus = (!playerElevated ? groundedPlayerChargeBonus : 0f) + (playerFar ? farPlayerChargeBonus : 0f);
 
         float[] baseWeights =
         {
             carRockBarrageWeight + (playerElevated ? elevatedPlayerRockBonus : 0f),
-            carChargeWeight + (!playerElevated ? groundedPlayerChargeBonus : 0f),
+            carChargeWeight + chargeBonus,
             canSpawnDrone ? (carDroneSpawnWeight + (lowAmmo ? lowAmmoSummonBonus : 0f)) : 0f
         };
 
@@ -581,10 +717,10 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
                 continue;
             }
 
-            // Starvation boost for skipped eligible abilities
+            // Boost moves that have not been picked for a while
             w *= 1f + skipCounts[i] * starvationBoostPerSkip;
 
-            // Repeat decay / consecutive cap
+            // Lower chance of picking the same move twice in a row
             if (i == lastIndex)
             {
                 if (consecutiveCount >= maxConsecutiveSameAbility)
@@ -597,7 +733,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
             total += w;
         }
 
-        // Fallback if hard repeat cap zeroed out the only eligible option
+        // Backup pick if every move was filtered out
         if (total <= 0.0001f)
         {
             for (int i = 0; i < baseWeights.Length; i++)
@@ -651,9 +787,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
                ((float)playerCombat.CurrentAmmo / playerCombat.MaxAmmo) <= 0.25f;
     }
 
-    // -------------------------------------------------------------------------
-    // Stage 1 Ability Coroutines
-    // -------------------------------------------------------------------------
+    // Car stage attacks
 
     IEnumerator ExecuteCarRockBarrage()
     {
@@ -661,7 +795,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         isBrakingOrStopped = true;
         SetHorizontalVelocity(0f);
 
-        // Telegraph squash on suspension
+        // Car dips slightly before throwing
         if (visualTransform != null)
             visualTransform.localScale = new Vector3(baseVisualScale.x * 1.12f, baseVisualScale.y * 0.86f, baseVisualScale.z);
 
@@ -676,9 +810,8 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
             if (currentStage != BossStage.CarMode || player == null)
                 break;
 
-            // Varied non-linear targeting so holding Left once cannot cheese the entire barrage:
-            // Shot 0 = direct snapshot; Shot 1 = predictive velocity lead (low fast arc);
-            // Shot 2 = flanking mortar lob (high arc); Shot 3 = direct snap on updated pos.
+            // Vary each rock target so moving in one direction cannot dodge all of them
+            // Mix direct shots, lead shots, and high lob shots
             Vector2 pPos = player.position;
             float pVx = playerRb != null ? playerRb.linearVelocity.x : 0f;
             float arcHeight = rockArcHeight;
@@ -720,7 +853,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         if (visualTransform != null && currentStage == BossStage.CarMode)
             visualTransform.localScale = baseVisualScale;
 
-        // Punish window
+        // Short pause so player can hit back
         yield return new WaitForSeconds(rockBarrageRecovery);
         allowNeutralMovement = true;
     }
@@ -734,7 +867,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         float chargeDir = (player != null && player.position.x < body.position.x) ? -1f : 1f;
         facingRight = chargeDir > 0f;
 
-        // Telegraph: animated scrolling chevron runway + bouncing '!' + backward coil recoil + screech SFX
+        // Show charge arrows and rev back before dashing
         BossTelegraphVFX.SpawnChargeWarning(transform, chargeDir, carChargeTelegraphSeconds, 24f);
         UIButtonSFX.PlayClip(carBrakeWarningClip, 0.8f);
 
@@ -749,15 +882,19 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
             yield return null;
         }
 
-        // Active high-speed charge across arena
+        // Fast charge across the floor
         isBrakingOrStopped = false;
+        isCarCharging = true;
         float chargeElapsed = 0f;
         float targetWallX = chargeDir > 0f ? carMaxArenaX : carMinArenaX;
 
         while (chargeElapsed < carChargeMaxDuration)
         {
             if (currentStage != BossStage.CarMode)
+            {
+                isCarCharging = false;
                 yield break;
+            }
 
             chargeElapsed += Time.deltaTime;
             SetHorizontalVelocity(chargeDir * carChargeSpeed);
@@ -770,7 +907,8 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
             yield return null;
         }
 
-        // Brake / engine-stall recovery punish window
+        // Slow down after charge so player gets an opening
+        isCarCharging = false;
         isBrakingOrStopped = true;
         float recoverElapsed = 0f;
         while (recoverElapsed < carChargeRecovery)
@@ -813,9 +951,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         allowNeutralMovement = true;
     }
 
-    // -------------------------------------------------------------------------
-    // Stagger & Transformers-Style Car -> Rocket Morph
-    // -------------------------------------------------------------------------
+    // Switch from car to rocket
 
     IEnumerator StaggerTransformRoutine()
     {
@@ -844,7 +980,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
             sparkTimer += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed / staggerTransformDuration);
 
-            // Violent stagger shudder transitioning into upward rocket tilt
+            // Shake while turning into rocket mode
             if (visualTransform != null)
             {
                 float shakeMag = Mathf.Lerp(0.32f, 0.08f, t);
@@ -881,9 +1017,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         SetBossStage(BossStage.RocketMode);
     }
 
-    // -------------------------------------------------------------------------
-    // Stage 2 Ability Coroutines
-    // -------------------------------------------------------------------------
+    // Rocket stage attacks
 
     IEnumerator ExecuteRocketShower()
     {
@@ -893,7 +1027,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         float minX = Mathf.Min(missileStartX, missileEndX);
         float maxX = Mathf.Max(missileStartX, missileEndX);
 
-        // Non-linear Rocket Shower: randomly pick Left->Right, Right->Left, or Shuffled Staggered Salvo!
+        // Pick left-to-right, right-to-left, or random missile drop order
         float[] dropXs = new float[count];
         for (int i = 0; i < count; i++)
         {
@@ -909,7 +1043,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         }
         else if (pattern == 2)
         {
-            // Fisher-Yates shuffle for unpredictable staggered salvo
+            // Shuffle missile drop order
             for (int i = count - 1; i > 0; i--)
             {
                 int j = UnityEngine.Random.Range(0, i + 1);
@@ -919,7 +1053,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
             }
         }
 
-        // Ceiling red danger columns telegraph before missiles drop
+        // Show red warning lines before missiles fall
         BossTelegraphVFX.SpawnShowerColumns(
             missileStartX,
             missileEndX,
@@ -945,12 +1079,6 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         yield return new WaitForSeconds(showerRecovery);
     }
 
-    /// <summary>
-    /// 3-Layer Quadratic Bezier U-Swoop:
-    /// Targets whichever elevation layer Glorb is standing on (Floor, Mid Platforms, or Top Platform),
-    /// rotates rocket sprite + child CapsuleCollider2D smoothly along the velocity tangent,
-    /// and sweeps back into the sky cleanly.
-    /// </summary>
     IEnumerator ExecuteAerialUSwoopCharge()
     {
         if (player == null)
@@ -963,7 +1091,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         Vector2 startPos = body.position;
         Vector2 lockedTarget = ClampSwoopTarget(player.position);
 
-        // Tracking laser telegraph + smooth nose rotation toward Glorb
+        // Aim laser line at player before swooping
         float totalTelegraph = rocketChargeTrackSeconds + rocketChargeLockSeconds;
         BossTelegraphVFX.LockLaserEffect laser = BossTelegraphVFX.SpawnLockLaser(
             startPos,
@@ -995,7 +1123,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
             yield return null;
         }
 
-        // Lock solid + white flash + slight reverse anticipation pull-back
+        // Lock aim and pull back slightly before swoop
         if (laser != null)
             laser.SetLockedHighlight(true);
 
@@ -1026,8 +1154,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         if (laser != null)
             Destroy(laser.gameObject);
 
-        // Compute Quadratic Bezier U-curve passing exactly through lockedTarget at t = 0.5:
-        // B(0.5) = 0.25*P0 + 0.5*P1 + 0.25*P2 = lockedTarget  =>  P1 = 2*lockedTarget - 0.5*(P0 + P2)
+        // Build a U-shaped flight curve through the locked spot
         Vector2 p0 = body.position;
         float swoopSign = lockedTarget.x >= p0.x ? 1f : -1f;
         float exitX = swoopSign > 0f
@@ -1047,7 +1174,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
 
             swoopElapsed += Time.deltaTime;
             float t = Mathf.Clamp01(swoopElapsed / rocketSwoopDuration);
-            // Smooth ease-in-out slightly so apex speed feels punchy and cinematic
+            // Smooth speed along the swoop curve
             float easedT = Mathf.SmoothStep(0f, 1f, t);
 
             float u = 1f - easedT;
@@ -1071,7 +1198,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         lockCustomVisualRotation = false;
         PickNextRocketWaypoint(preferFarFromPlayer: true);
 
-        // Hover recovery window
+        // Pause in the air after swooping
         allowNeutralMovement = true;
         yield return new WaitForSeconds(rocketChargeRecovery);
     }
@@ -1091,7 +1218,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
 
         allowNeutralMovement = false;
 
-        // Fly briefly over a valid drop X above the arena (biased near player so goons can land on platforms or player!)
+        // Move near the player before dropping a minion
         float desiredDropX = player != null
             ? Mathf.Clamp(player.position.x, goonSafeDropMinX, goonSafeDropMaxX)
             : Mathf.Clamp(body.position.x, goonSafeDropMinX, goonSafeDropMaxX);
@@ -1131,9 +1258,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         yield return new WaitForSeconds(goonDropRecovery);
     }
 
-    // -------------------------------------------------------------------------
-    // Spawning Helpers
-    // -------------------------------------------------------------------------
+    // Spawn helpers
 
     void ThrowRockAt(Vector2 targetPos, float customArcHeight = -1f)
     {
@@ -1166,7 +1291,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
                 hasDroneArt ? 0.9f : 0.5f,
                 order);
 
-        if (hasDroneArt)
+        if (hunterDronePrefab == null && hasDroneArt)
             drone.SetAnimationFrames(droneFlyFrames, droneAttackFrames, droneDeathFrames);
 
         drone.ConfigureCombat(droneLaserSpeed, droneLaserFireInterval, droneLasersBlockedByPlatforms, side);
@@ -1209,9 +1334,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         UIButtonSFX.PlayClip(missileLaunchClip, 0.48f);
     }
 
-    // -------------------------------------------------------------------------
-    // Damage, Stage Transitions & Rotating Rocket Hitbox
-    // -------------------------------------------------------------------------
+    // Health, stages, and hitbox switch
 
     public void TakeDamage(float damage)
     {
@@ -1225,6 +1348,13 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
             currentStage == BossStage.StaggerTransform ||
             currentStage == BossStage.Defeated)
             return;
+
+        // Ignore hits until the fight starts
+        if (requireArenaEntry && !fightActivated)
+        {
+            BossTelegraphVFX.SpawnSummonRing(hitPoint, new Color(0.25f, 0.85f, 1f, 0.85f), 0.25f, 2.2f);
+            return;
+        }
 
         currentHealth = Mathf.Max(0f, currentHealth - damage);
         bool died = currentHealth <= 0f;
@@ -1364,7 +1494,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
 
         if (rocketRotatingHitbox != null)
         {
-            // Divide by rocketVisualScale so world collider size matches rocketColliderSize cleanly
+            // Adjust collider size to match rocket scale
             Vector2 invScale = new Vector2(
                 rocketVisualScale.x > 0.01f ? 1f / rocketVisualScale.x : 1f,
                 rocketVisualScale.y > 0.01f ? 1f / rocketVisualScale.y : 1f);
@@ -1386,7 +1516,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
             visualTransform.localScale = rocketVisualScale;
         }
 
-        // Disable static vertical car BoxCollider2D and enable child rotating CapsuleCollider2D on Visual
+        // Switch from car box hitbox to rotating rocket hitbox
         if (bodyCollider != null)
             bodyCollider.enabled = false;
 
@@ -1430,7 +1560,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         }
     }
 
-    // Contact Damage (Both Car BoxCollider2D and Rotating Rocket CapsuleCollider2D!)
+    // Damage player on touch
     void OnCollisionEnter2D(Collision2D collision) => TryDealContactDamage(collision.collider);
     void OnCollisionStay2D(Collision2D collision) => TryDealContactDamage(collision.collider);
     void OnTriggerEnter2D(Collider2D other) => TryDealContactDamage(other);
@@ -1446,11 +1576,20 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
 
         Phase1Controller p = other.GetComponentInParent<Phase1Controller>();
         if (p != null)
-            p.Hit(transform.position, false);
+        {
+            float kbMult = (currentStage == BossStage.CarMode && isCarCharging) ? carChargeKnockbackMultiplier : 1f;
+            p.Hit(transform.position, false, kbMult);
+        }
     }
 
     void PlayDefeatCutscene()
     {
+        isCarCharging = false;
+        if (arenaLaserGateObj != null)
+        {
+            Destroy(arenaLaserGateObj);
+            arenaLaserGateObj = null;
+        }
         ClearGameObjectList(activeDrones);
         ClearGameObjectList(activeMinions);
         if (hitFeedback != null)
@@ -1478,6 +1617,17 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
 
     void SpawnPixelExplosion(Vector3 pos, float scale)
     {
+        // Use animated explosion prefab if assigned
+        if (explosionVfxPrefab != null)
+        {
+            GameObject vfx = Instantiate(explosionVfxPrefab, pos, Quaternion.identity);
+            vfx.transform.localScale = Vector3.one * scale;
+            SpriteRenderer vfxSr = vfx.GetComponentInChildren<SpriteRenderer>();
+            if (vfxSr != null)
+                vfxSr.sortingOrder = spriteRenderer != null ? spriteRenderer.sortingOrder + 5 : 12;
+            return;
+        }
+
         if (explosionFrames == null || explosionFrames.Length == 0)
             return;
 
@@ -1504,9 +1654,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
             Destroy(go);
     }
 
-    // -------------------------------------------------------------------------
-    // Facing & Animation
-    // -------------------------------------------------------------------------
+    // Facing and animation
 
     void SetHorizontalVelocity(float vx)
     {
@@ -1620,9 +1768,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         list.Clear();
     }
 
-    // -------------------------------------------------------------------------
-    // Shared Procedural Fallback Utilities (used by Drones / Missiles / Loot)
-    // -------------------------------------------------------------------------
+    // Fallback sprites and object helpers
 
     public static T CreateFallbackObject<T>(
         string objName,

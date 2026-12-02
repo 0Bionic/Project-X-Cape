@@ -2,35 +2,46 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>
-/// Self-building Main Menu with Play, Phase Select (great for milestone demos),
-/// Settings Panel (Volume, Fullscreen, Screen Shake), Quit, and Cartoony Pop Button SFX.
-/// </summary>
 public class MainMenuController : MonoBehaviour
 {
-    [Header("Scene Names (Must Match Build Settings)")]
+    [Header("Scene Names")]
     [SerializeField] string phase1SceneName = "Phase 1";
     [SerializeField] string phase2SceneName = "Phase 2";
     [SerializeField] string phase31SceneName = "Phase 3-1";
     [SerializeField] string phase32SceneName = "Phase 3-2";
 
-    [Header("Menu Button Pop SFX (Drop Mixkit / Kenney clips here or use built-in pop!)")]
+    [Header("UI Theme Assets")]
+    [SerializeField] Font titleFont;
+    [SerializeField] Font uiFontOverride;
+    [SerializeField] Sprite backdropSprite;
+    [SerializeField] Sprite titleLogoSprite;
+    [SerializeField] Sprite buttonNormalSprite;
+    [SerializeField] Sprite buttonHoverSprite;
+
+    [Header("Menu Button Sounds")]
     [SerializeField] AudioClip clickPopClip;
     [SerializeField] AudioClip hoverPopClip;
 
-    Font uiFont;
+    Font activeUiFont;
+    Font activeTitleFont;
     GameObject mainButtonsRoot;
     GameObject phaseSelectPanel;
     GameObject settingsPanel;
+    ControlsRebindPanel controlsPanel;
     static Sprite cachedWhitePixel;
 
     void Awake()
     {
         Time.timeScale = 1f;
         GameSettings.LoadAndApply();
-        uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        if (uiFont == null)
-            uiFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        InputBindings.EnsureLoaded();
+
+        Font fallback = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        if (fallback == null)
+            fallback = Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+        activeUiFont = uiFontOverride != null ? uiFontOverride : fallback;
+        activeTitleFont = titleFont != null ? titleFont : activeUiFont;
 
         Phase3BossHUD.EnsureEventSystem();
         BuildMenuUI();
@@ -45,7 +56,7 @@ public class MainMenuController : MonoBehaviour
         if (Application.CanStreamedLevelBeLoaded(sceneName))
             SceneManager.LoadScene(sceneName);
         else
-            Debug.LogWarning($"[MainMenuController] Scene '{sceneName}' is not in Build Settings. Run 'Project X-Cape -> Configure Build Settings'.");
+            Debug.LogWarning($"Scene '{sceneName}' is not in Build Settings.");
     }
 
     void QuitGame()
@@ -72,126 +83,186 @@ public class MainMenuController : MonoBehaviour
 
         canvasObj.AddComponent<GraphicRaycaster>();
 
-        // Deep SpaceY backdrop
+        // Starfield and orbital horizon background
         RectTransform bg = CreateRect("Backdrop", canvasObj.transform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
         bg.offsetMin = Vector2.zero;
         bg.offsetMax = Vector2.zero;
         Image bgImg = bg.gameObject.AddComponent<Image>();
-        bgImg.sprite = GetWhiteSprite();
-        bgImg.color = new Color(0.05f, 0.07f, 0.13f, 1f);
+        if (backdropSprite != null)
+        {
+            bgImg.sprite = backdropSprite;
+            bgImg.color = Color.white;
+        }
+        else
+        {
+            bgImg.sprite = GetWhiteSprite();
+            bgImg.color = new Color(0.04f, 0.06f, 0.11f, 1f);
+        }
 
-        // Title Banner
-        Text title = CreateText("GameTitle", canvasObj.transform, "PROJECT X-CAPE", 82, TextAnchor.MiddleCenter, new Color(0.28f, 0.94f, 1f));
-        title.fontStyle = FontStyle.Bold;
-        title.rectTransform.anchorMin = new Vector2(0.5f, 0.72f);
-        title.rectTransform.anchorMax = new Vector2(0.5f, 0.90f);
-        title.rectTransform.sizeDelta = new Vector2(1100f, 120f);
-        title.rectTransform.anchoredPosition = Vector2.zero;
+        // Title card with the sweeping SpaceX-style X logo
+        if (titleLogoSprite != null)
+        {
+            RectTransform logoRect = CreateRect("TitleLogo", canvasObj.transform, new Vector2(0.5f, 0.77f), new Vector2(0.5f, 0.77f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1140f, 270f));
+            Image logoImg = logoRect.gameObject.AddComponent<Image>();
+            logoImg.sprite = titleLogoSprite;
+            logoImg.preserveAspect = true;
+            logoImg.raycastTarget = false;
+        }
+        else
+        {
+            Text title = CreateText("GameTitle", canvasObj.transform, "PROJECT X-CAPE", 72, TextAnchor.MiddleCenter, new Color(0.92f, 0.96f, 1f), activeTitleFont);
+            title.rectTransform.anchorMin = new Vector2(0.5f, 0.74f);
+            title.rectTransform.anchorMax = new Vector2(0.5f, 0.88f);
+            title.rectTransform.sizeDelta = new Vector2(1100f, 120f);
+            title.rectTransform.anchoredPosition = Vector2.zero;
+        }
 
-        Text subtitle = CreateText("Subtitle", canvasObj.transform, "GLORB VS. SPACEY", 26, TextAnchor.MiddleCenter, new Color(0.88f, 0.90f, 0.96f));
-        subtitle.fontStyle = FontStyle.Bold;
-        subtitle.rectTransform.anchorMin = new Vector2(0.5f, 0.65f);
-        subtitle.rectTransform.anchorMax = new Vector2(0.5f, 0.73f);
-        subtitle.rectTransform.sizeDelta = new Vector2(700f, 50f);
-        subtitle.rectTransform.anchoredPosition = Vector2.zero;
-
-        // Primary Menu Stack
-        RectTransform btnStack = CreateRect("MainButtons", canvasObj.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -90f), new Vector2(400f, 320f));
+        // Main menu buttons
+        RectTransform btnStack = CreateRect("MainButtons", canvasObj.transform, new Vector2(0.5f, 0.42f), new Vector2(0.5f, 0.42f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(440f, 360f));
         mainButtonsRoot = btnStack.gameObject;
 
-        CreateButton("PlayBtn", btnStack, "PLAY GAME", new Vector2(0f, 108f), new Vector2(360f, 60f), () => LoadPhase(phase1SceneName, resetProgress: true));
-        CreateButton("PhaseSelectBtn", btnStack, "PHASE SELECT", new Vector2(0f, 34f), new Vector2(360f, 60f), () =>
+        CreateButton("PlayBtn", btnStack, "PLAY GAME", new Vector2(0f, 118f), new Vector2(380f, 76f), () => LoadPhase(phase1SceneName, resetProgress: true));
+        CreateButton("PhaseSelectBtn", btnStack, "PHASE SELECT", new Vector2(0f, 38f), new Vector2(380f, 76f), () =>
         {
             mainButtonsRoot.SetActive(false);
             phaseSelectPanel.SetActive(true);
         });
-        CreateButton("SettingsBtn", btnStack, "SETTINGS", new Vector2(0f, -40f), new Vector2(360f, 60f), () =>
+        CreateButton("SettingsBtn", btnStack, "SETTINGS", new Vector2(0f, -42f), new Vector2(380f, 76f), () =>
         {
             mainButtonsRoot.SetActive(false);
             settingsPanel.SetActive(true);
         });
-        CreateButton("QuitBtn", btnStack, "QUIT", new Vector2(0f, -114f), new Vector2(360f, 60f), QuitGame);
+        CreateButton("QuitBtn", btnStack, "QUIT", new Vector2(0f, -122f), new Vector2(380f, 76f), QuitGame);
 
-        // Phase Select Sub-Panel
-        RectTransform pPanel = CreateRect("PhaseSelectPanel", canvasObj.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -80f), new Vector2(460f, 430f));
+        // Phase Select panel
+        RectTransform pPanel = CreateRect("PhaseSelectPanel", canvasObj.transform, new Vector2(0.5f, 0.43f), new Vector2(0.5f, 0.43f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(490f, 470f));
         phaseSelectPanel = pPanel.gameObject;
-        pPanel.gameObject.AddComponent<Image>().color = new Color(0.09f, 0.12f, 0.20f, 0.96f);
+        StyleModalCard(pPanel.gameObject);
 
-        Text pTitle = CreateText("PhaseSelectTitle", pPanel, "SELECT PHASE", 32, TextAnchor.MiddleCenter, Color.white);
-        pTitle.fontStyle = FontStyle.Bold;
-        pTitle.rectTransform.anchorMin = new Vector2(0f, 0.84f);
+        Text pTitle = CreateText("PhaseSelectTitle", pPanel, "SELECT PHASE", 28, TextAnchor.MiddleCenter, Color.white, activeTitleFont);
+        pTitle.rectTransform.anchorMin = new Vector2(0f, 0.85f);
         pTitle.rectTransform.anchorMax = new Vector2(1f, 0.97f);
         pTitle.rectTransform.offsetMin = Vector2.zero;
         pTitle.rectTransform.offsetMax = Vector2.zero;
 
-        CreateButton("P1Btn", pPanel, "PHASE 1 — PLATFORMER", new Vector2(0f, 102f), new Vector2(360f, 52f), () => LoadPhase(phase1SceneName, true));
-        CreateButton("P2Btn", pPanel, "PHASE 2 — CITY STEALTH", new Vector2(0f, 38f), new Vector2(360f, 52f), () => LoadPhase(phase2SceneName, false));
-        CreateButton("P31Btn", pPanel, "PHASE 3-1 — SPACEY HQ", new Vector2(0f, -26f), new Vector2(360f, 52f), () => LoadPhase(phase31SceneName, false));
-        CreateButton("P32Btn", pPanel, "PHASE 3-2 — ELON BOSS", new Vector2(0f, -90f), new Vector2(360f, 52f), () => LoadPhase(phase32SceneName, false));
-        CreateButton("BackPhaseBtn", pPanel, "BACK", new Vector2(0f, -162f), new Vector2(220f, 48f), () =>
+        CreateButton("P1Btn", pPanel, "PHASE 1  //  CRASH SITE", new Vector2(0f, 108f), new Vector2(380f, 62f), () => LoadPhase(phase1SceneName, true));
+        CreateButton("P2Btn", pPanel, "PHASE 2  //  NEO-CITY", new Vector2(0f, 40f), new Vector2(380f, 62f), () => LoadPhase(phase2SceneName, false));
+        CreateButton("P31Btn", pPanel, "PHASE 3-1  //  SPACEY HQ", new Vector2(0f, -28f), new Vector2(380f, 62f), () => LoadPhase(phase31SceneName, false));
+        CreateButton("P32Btn", pPanel, "PHASE 3-2  //  ELON BOSS", new Vector2(0f, -96f), new Vector2(380f, 62f), () => LoadPhase(phase32SceneName, false));
+        CreateButton("BackPhaseBtn", pPanel, "BACK", new Vector2(0f, -174f), new Vector2(240f, 58f), () =>
         {
             phaseSelectPanel.SetActive(false);
             mainButtonsRoot.SetActive(true);
         });
         phaseSelectPanel.SetActive(false);
 
-        // Settings Sub-Panel
-        RectTransform sPanel = CreateRect("SettingsPanel", canvasObj.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -80f), new Vector2(560f, 460f));
+        // Settings panel
+        RectTransform sPanel = CreateRect("SettingsPanel", canvasObj.transform, new Vector2(0.5f, 0.43f), new Vector2(0.5f, 0.43f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(580f, 535f));
         settingsPanel = sPanel.gameObject;
-        sPanel.gameObject.AddComponent<Image>().color = new Color(0.09f, 0.12f, 0.20f, 0.96f);
+        StyleModalCard(sPanel.gameObject);
 
-        Text sTitle = CreateText("SettingsTitle", sPanel, "SETTINGS", 34, TextAnchor.MiddleCenter, Color.white);
-        sTitle.fontStyle = FontStyle.Bold;
-        sTitle.rectTransform.anchorMin = new Vector2(0f, 0.84f);
-        sTitle.rectTransform.anchorMax = new Vector2(1f, 0.97f);
+        Text sTitle = CreateText("SettingsTitle", sPanel, "SETTINGS", 28, TextAnchor.MiddleCenter, Color.white, activeTitleFont);
+        sTitle.rectTransform.anchorMin = new Vector2(0f, 0.86f);
+        sTitle.rectTransform.anchorMax = new Vector2(1f, 0.98f);
         sTitle.rectTransform.offsetMin = Vector2.zero;
         sTitle.rectTransform.offsetMax = Vector2.zero;
 
-        CreateSliderRow(sPanel, "Master Volume", 106f, GameSettings.MasterVolume, GameSettings.SetMasterVolume);
-        CreateSliderRow(sPanel, "SFX Volume", 48f, GameSettings.SfxVolume, GameSettings.SetSfxVolume);
-        CreateSliderRow(sPanel, "Music Volume", -10f, GameSettings.MusicVolume, GameSettings.SetMusicVolume);
-        CreateToggleRow(sPanel, "Fullscreen", -72f, GameSettings.Fullscreen, GameSettings.SetFullscreen);
-        CreateToggleRow(sPanel, "Screen Shake", -120f, GameSettings.ScreenShakeEnabled, GameSettings.SetScreenShake);
-        CreateButton("BackSettingsBtn", sPanel, "BACK", new Vector2(0f, -182f), new Vector2(220f, 48f), () =>
+        CreateSliderRow(sPanel, "Master Volume", 140f, GameSettings.MasterVolume, GameSettings.SetMasterVolume);
+        CreateSliderRow(sPanel, "SFX Volume", 82f, GameSettings.SfxVolume, GameSettings.SetSfxVolume);
+        CreateSliderRow(sPanel, "Music Volume", 24f, GameSettings.MusicVolume, GameSettings.SetMusicVolume);
+        CreateToggleRow(sPanel, "Fullscreen", -38f, GameSettings.Fullscreen, GameSettings.SetFullscreen);
+        CreateToggleRow(sPanel, "Screen Shake", -86f, GameSettings.ScreenShakeEnabled, GameSettings.SetScreenShake);
+        CreateButton("ControlsBtn", sPanel, "REBIND CONTROLS", new Vector2(0f, -150f), new Vector2(320f, 60f), () =>
+        {
+            settingsPanel.SetActive(false);
+            controlsPanel.gameObject.SetActive(true);
+        });
+        CreateButton("BackSettingsBtn", sPanel, "BACK", new Vector2(0f, -218f), new Vector2(240f, 56f), () =>
         {
             settingsPanel.SetActive(false);
             mainButtonsRoot.SetActive(true);
         });
         settingsPanel.SetActive(false);
+
+        // Rebind controls popup
+        controlsPanel = ControlsRebindPanel.Build(canvasObj.transform, activeUiFont, clickPopClip, hoverPopClip, () =>
+        {
+            controlsPanel.gameObject.SetActive(false);
+            settingsPanel.SetActive(true);
+        });
+        controlsPanel.gameObject.SetActive(false);
+    }
+
+    void StyleModalCard(GameObject cardObj)
+    {
+        Image bg = cardObj.AddComponent<Image>();
+        bg.sprite = GetWhiteSprite();
+        bg.color = new Color(0.06f, 0.09f, 0.15f, 0.94f);
+
+        Outline rim = cardObj.AddComponent<Outline>();
+        rim.effectColor = new Color(0.28f, 0.56f, 0.78f, 0.45f);
+        rim.effectDistance = new Vector2(1.5f, -1.5f);
+
+        Shadow sh = cardObj.AddComponent<Shadow>();
+        sh.effectColor = new Color(0f, 0f, 0f, 0.72f);
+        sh.effectDistance = new Vector2(0f, -10f);
     }
 
     Button CreateButton(string name, Transform parent, string label, Vector2 pos, Vector2 size, UnityEngine.Events.UnityAction onClick)
     {
         RectTransform rt = CreateRect(name, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size);
         Image img = rt.gameObject.AddComponent<Image>();
-        img.sprite = GetWhiteSprite();
-        img.color = new Color(0.16f, 0.23f, 0.36f, 1f);
 
         Button btn = rt.gameObject.AddComponent<Button>();
-        ColorBlock cb = btn.colors;
-        cb.normalColor = new Color(0.16f, 0.23f, 0.36f, 1f);
-        cb.highlightedColor = new Color(0.22f, 0.62f, 0.78f, 1f);
-        cb.pressedColor = new Color(0.12f, 0.42f, 0.56f, 1f);
-        btn.colors = cb;
         btn.targetGraphic = img;
+
+        if (buttonNormalSprite != null)
+        {
+            img.sprite = buttonNormalSprite;
+            img.color = Color.white;
+
+            if (buttonHoverSprite != null)
+            {
+                btn.transition = Selectable.Transition.SpriteSwap;
+                SpriteState ss = new SpriteState
+                {
+                    highlightedSprite = buttonHoverSprite,
+                    selectedSprite = buttonHoverSprite,
+                    pressedSprite = buttonNormalSprite
+                };
+                btn.spriteState = ss;
+            }
+        }
+        else
+        {
+            img.sprite = GetWhiteSprite();
+            img.color = new Color(0.12f, 0.17f, 0.27f, 1f);
+            ColorBlock cb = btn.colors;
+            cb.normalColor = new Color(0.12f, 0.17f, 0.27f, 1f);
+            cb.highlightedColor = new Color(0.18f, 0.48f, 0.66f, 1f);
+            cb.pressedColor = new Color(0.10f, 0.30f, 0.44f, 1f);
+            btn.colors = cb;
+        }
+
         btn.onClick.AddListener(onClick);
 
         UIButtonSFX sfx = rt.gameObject.AddComponent<UIButtonSFX>();
         sfx.SetClips(clickPopClip, hoverPopClip);
 
-        Text txt = CreateText("Label", rt, label, 23, TextAnchor.MiddleCenter, Color.white);
+        // Nudge label slightly up to visually center inside the shadowed button frame
+        Text txt = CreateText("Label", rt, label, 22, TextAnchor.MiddleCenter, new Color(0.94f, 0.97f, 1f), activeUiFont);
         txt.fontStyle = FontStyle.Bold;
         txt.rectTransform.anchorMin = Vector2.zero;
         txt.rectTransform.anchorMax = Vector2.one;
-        txt.rectTransform.offsetMin = Vector2.zero;
-        txt.rectTransform.offsetMax = Vector2.zero;
+        txt.rectTransform.offsetMin = new Vector2(0f, 10f);
+        txt.rectTransform.offsetMax = new Vector2(0f, -2f);
         return btn;
     }
 
     void CreateSliderRow(Transform parent, string label, float yPos, float initialVal, UnityEngine.Events.UnityAction<float> onChanged)
     {
-        RectTransform row = CreateRect(label + "_Row", parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, yPos), new Vector2(460f, 40f));
-        Text lbl = CreateText("Label", row, label, 20, TextAnchor.MiddleLeft, Color.white);
+        RectTransform row = CreateRect(label + "_Row", parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, yPos), new Vector2(470f, 40f));
+        Text lbl = CreateText("Label", row, label, 20, TextAnchor.MiddleLeft, Color.white, activeUiFont);
         lbl.rectTransform.anchorMin = new Vector2(0f, 0f);
         lbl.rectTransform.anchorMax = new Vector2(0.45f, 1f);
         lbl.rectTransform.offsetMin = Vector2.zero;
@@ -208,7 +279,7 @@ public class MainMenuController : MonoBehaviour
 
         Image bg = sliderRect.gameObject.AddComponent<Image>();
         bg.sprite = GetWhiteSprite();
-        bg.color = new Color(0.2f, 0.24f, 0.34f, 1f);
+        bg.color = new Color(0.18f, 0.22f, 0.30f, 1f);
 
         RectTransform fillArea = CreateRect("FillArea", sliderRect, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
         fillArea.offsetMin = Vector2.zero;
@@ -218,7 +289,7 @@ public class MainMenuController : MonoBehaviour
         fill.offsetMax = Vector2.zero;
         Image fillImg = fill.gameObject.AddComponent<Image>();
         fillImg.sprite = GetWhiteSprite();
-        fillImg.color = new Color(0.24f, 0.88f, 1f, 1f);
+        fillImg.color = new Color(0.26f, 0.88f, 1f, 1f);
 
         RectTransform handleArea = CreateRect("HandleArea", sliderRect, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
         handleArea.offsetMin = Vector2.zero;
@@ -236,8 +307,8 @@ public class MainMenuController : MonoBehaviour
 
     void CreateToggleRow(Transform parent, string label, float yPos, bool initialVal, UnityEngine.Events.UnityAction<bool> onChanged)
     {
-        RectTransform row = CreateRect(label + "_Row", parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, yPos), new Vector2(460f, 38f));
-        Text lbl = CreateText("Label", row, label, 20, TextAnchor.MiddleLeft, Color.white);
+        RectTransform row = CreateRect(label + "_Row", parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, yPos), new Vector2(470f, 38f));
+        Text lbl = CreateText("Label", row, label, 20, TextAnchor.MiddleLeft, Color.white, activeUiFont);
         lbl.rectTransform.anchorMin = new Vector2(0f, 0f);
         lbl.rectTransform.anchorMax = new Vector2(0.7f, 1f);
         lbl.rectTransform.offsetMin = Vector2.zero;
@@ -252,7 +323,7 @@ public class MainMenuController : MonoBehaviour
         UIButtonSFX sfx = btnRect.gameObject.AddComponent<UIButtonSFX>();
         sfx.SetClips(clickPopClip, hoverPopClip);
 
-        Text stateTxt = CreateText("State", btnRect, initialVal ? "ON" : "OFF", 18, TextAnchor.MiddleCenter, Color.white);
+        Text stateTxt = CreateText("State", btnRect, initialVal ? "ON" : "OFF", 18, TextAnchor.MiddleCenter, Color.white, activeUiFont);
         stateTxt.fontStyle = FontStyle.Bold;
         stateTxt.rectTransform.anchorMin = Vector2.zero;
         stateTxt.rectTransform.anchorMax = Vector2.one;
@@ -284,12 +355,12 @@ public class MainMenuController : MonoBehaviour
         return rt;
     }
 
-    Text CreateText(string name, Transform parent, string content, int size, TextAnchor align, Color color)
+    static Text CreateText(string name, Transform parent, string content, int size, TextAnchor align, Color color, Font font)
     {
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
         Text txt = go.AddComponent<Text>();
-        txt.font = uiFont;
+        txt.font = font;
         txt.text = content;
         txt.fontSize = size;
         txt.alignment = align;

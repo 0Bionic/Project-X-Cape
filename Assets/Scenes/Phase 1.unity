@@ -4742,6 +4742,7 @@ MonoBehaviour:
   heightAbovePlayer: 0.15
   lookUpPlayerScreenHeight: 0.15
   lookDownPlayerScreenHeight: 0.85
+  allowVerticalLook: 1
   transitionDuration: 0.4
 --- !u!114 &334914760
 MonoBehaviour:
@@ -13854,7 +13855,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &800000058
 Transform:
   m_ObjectHideFlags: 0
@@ -13945,7 +13946,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &800000062
 Transform:
   m_ObjectHideFlags: 0
@@ -14036,7 +14037,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &800000066
 Transform:
   m_ObjectHideFlags: 0
@@ -17147,6 +17148,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2234057080b2b6d4ab81f3df3a28cd26, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::collision_kill
+  isPitFallHazard: 0
 --- !u!1 &800000288
 GameObject:
   m_ObjectHideFlags: 0
@@ -17298,6 +17300,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2234057080b2b6d4ab81f3df3a28cd26, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::collision_kill
+  isPitFallHazard: 0
 --- !u!1 &800000293
 GameObject:
   m_ObjectHideFlags: 0
@@ -17449,6 +17452,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2234057080b2b6d4ab81f3df3a28cd26, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::collision_kill
+  isPitFallHazard: 0
 --- !u!1 &800000298
 GameObject:
   m_ObjectHideFlags: 0
@@ -17600,6 +17604,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2234057080b2b6d4ab81f3df3a28cd26, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::collision_kill
+  isPitFallHazard: 0
 --- !u!1 &800000313
 GameObject:
   m_ObjectHideFlags: 0
@@ -17751,6 +17756,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2234057080b2b6d4ab81f3df3a28cd26, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::collision_kill
+  isPitFallHazard: 0
 --- !u!1001 &811547393
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -76827,6 +76833,63 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: bde3be8455568bd4488426d70c96917a, type: 3}
+--- !u!1001 &1592610783
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2668395363413963981, guid: 879ca26f944b19c48b2d67ae3229f4c1, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 33
+      objectReference: {fileID: 0}
+    - target: {fileID: 2668395363413963981, guid: 879ca26f944b19c48b2d67ae3229f4c1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.18
+      objectReference: {fileID: 0}
+    - target: {fileID: 2668395363413963981, guid: 879ca26f944b19c48b2d67ae3229f4c1, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2668395363413963981, guid: 879ca26f944b19c48b2d67ae3229f4c1, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2668395363413963981, guid: 879ca26f944b19c48b2d67ae3229f4c1, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2668395363413963981, guid: 879ca26f944b19c48b2d67ae3229f4c1, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2668395363413963981, guid: 879ca26f944b19c48b2d67ae3229f4c1, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2668395363413963981, guid: 879ca26f944b19c48b2d67ae3229f4c1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2668395363413963981, guid: 879ca26f944b19c48b2d67ae3229f4c1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2668395363413963981, guid: 879ca26f944b19c48b2d67ae3229f4c1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3381523092745049131, guid: 879ca26f944b19c48b2d67ae3229f4c1, type: 3}
+      propertyPath: m_Name
+      value: CrashedUFO_Setpiece
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 879ca26f944b19c48b2d67ae3229f4c1, type: 3}
 --- !u!1001 &1592971246
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -77603,6 +77666,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f583c9b4bc536c242b8a50f76050b585, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
+  movementScale: 1
+  moveSpeedMultiplier: 1
   maxSpeed: 2
   acceleration: 10
   deceleration: 12
@@ -77610,6 +77675,7 @@ MonoBehaviour:
   idleFrameRate: 6
   jumpFrameRate: 12
   hurtFrameRate: 8
+  attackFrameRate: 18
   jumpHeight: 0.45
   gravity: 15
   dashSpeed: 4
@@ -77640,7 +77706,21 @@ MonoBehaviour:
   - {fileID: -2680301543122233445, guid: 7f2a51c245d76e0438b5fc01ca3d4668, type: 3}
   - {fileID: 5869557588718339180, guid: 7f2a51c245d76e0438b5fc01ca3d4668, type: 3}
   - {fileID: 5998216281440329753, guid: 7f2a51c245d76e0438b5fc01ca3d4668, type: 3}
+  attackFrames:
+  - {fileID: -7163369904114767755, guid: 91d7cb3b7e514234b9f2233e90ba521f, type: 3}
+  - {fileID: 8031115725154491009, guid: 91d7cb3b7e514234b9f2233e90ba521f, type: 3}
+  - {fileID: 1781681019467425889, guid: 91d7cb3b7e514234b9f2233e90ba521f, type: 3}
+  - {fileID: -2014175544865569861, guid: 91d7cb3b7e514234b9f2233e90ba521f, type: 3}
+  dashPuffVfxPrefab: {fileID: 0}
+  dashPuffFrames: []
+  dashPuffFrameRate: 32
   hurtSound: {fileID: 0}
+  dashSound: {fileID: 0}
+  jumpSound: {fileID: 0}
+  useGhostAfterimageDash: 1
+  ghostSpawnInterval: 0.032
+  ghostFadeDuration: 0.18
+  ghostTint: {r: 0.28, g: 0.92, b: 1, a: 0.72}
 --- !u!212 &1654668615
 SpriteRenderer:
   serializedVersion: 2
@@ -81010,6 +81090,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2234057080b2b6d4ab81f3df3a28cd26, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::collision_kill
+  isPitFallHazard: 0
 --- !u!1001 &1882911426
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -86085,3 +86166,4 @@ SceneRoots:
   - {fileID: 1850552611}
   - {fileID: 2146995375}
   - {fileID: 850000003}
+  - {fileID: 1592610783}

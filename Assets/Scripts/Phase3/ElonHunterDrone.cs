@@ -1,12 +1,6 @@
 using System.Collections;
 using UnityEngine;
 
-/// <summary>
-/// Stage 1 Hovering Laser Drone (prevents platform camping):
-/// - Tracks and hovers offset from Glorb
-/// - Charges a 0.35s thin red targeting sightline before firing slow glowing red lasers
-/// - Metallic hit feedback (white flash + sparks + tumbling metal scraps) and loot drop on death
-/// </summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D))]
 public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
 {
@@ -33,14 +27,18 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
     [Tooltip("0 = stay alive until defeated (respecting max-2 cap).")]
     [SerializeField, Min(0f)] float maxLifetime = 0f;
 
-    [Header("Sprite Animation Frames (Optional — Vivicat Drone)")]
+    [Header("Sprite Animation Frames (Optional Fallback when no AnimatorController is assigned)")]
     [SerializeField] Sprite[] flyFrames;
     [SerializeField] Sprite[] attackFrames;
     [SerializeField] Sprite[] deathFrames;
     [SerializeField, Min(1f)] float animFrameRate = 12f;
 
+    static readonly int IsAttackingHash = Animator.StringToHash("IsAttacking");
+    static readonly int DieHash = Animator.StringToHash("Die");
+
     Rigidbody2D rb;
     SpriteRenderer spriteRenderer;
+    Animator animator;
     HitFeedback2D hitFeedback;
     Transform target;
     float currentHealth;
@@ -92,6 +90,7 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
         col.isTrigger = true; // Lets drones fly smoothly across platforms
 
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        animator = GetComponentInChildren<Animator>();
         hitFeedback = GetComponent<HitFeedback2D>();
         if (hitFeedback == null)
             hitFeedback = gameObject.AddComponent<HitFeedback2D>();
@@ -141,6 +140,13 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
 
     void UpdateSpriteAnimation()
     {
+        // Use Unity Animator if one is attached
+        if (animator != null && animator.runtimeAnimatorController != null)
+        {
+            animator.SetBool(IsAttackingHash, isTelegraphingShot);
+            return;
+        }
+
         if (spriteRenderer == null)
             return;
 
@@ -278,18 +284,27 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
             HitFeedback2D.TriggerHitstop(0.06f);
             LootDropper.DropDefaultAt(transform.position);
 
-            if (deathFrames != null && deathFrames.Length > 0)
-                StartCoroutine(PlayDeathAndDestroy());
+            bool hasAnimatorDeath = animator != null && animator.runtimeAnimatorController != null;
+            if (hasAnimatorDeath || (deathFrames != null && deathFrames.Length > 0))
+                StartCoroutine(PlayDeathAndDestroy(hasAnimatorDeath));
             else
                 Destroy(gameObject);
         }
     }
 
-    IEnumerator PlayDeathAndDestroy()
+    IEnumerator PlayDeathAndDestroy(bool useAnimator)
     {
         CircleCollider2D col = GetComponent<CircleCollider2D>();
         if (col != null) col.enabled = false;
         if (rb != null) rb.linearVelocity = Vector2.zero;
+
+        if (useAnimator && animator != null)
+        {
+            animator.SetTrigger(DieHash);
+            yield return new WaitForSeconds(0.75f);
+            Destroy(gameObject);
+            yield break;
+        }
 
         float frameDur = 1f / Mathf.Max(1f, animFrameRate * 1.4f);
         for (int i = 0; i < deathFrames.Length; i++)

@@ -1,11 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Camera-driven 2D Parallax Layer for creating true foreground/midground/background depth:
-/// - Far sky/horizon: parallaxX = 0.90..0.98 (almost sticks to camera, moves very slowly)
-/// - Midground launch towers/silos: parallaxX = 0.40..0.75
-/// - Foreground occluders (in front of characters, higher sortingOrder): parallaxX = -0.15..-0.25 (scrolls FASTER than camera!)
-/// </summary>
 public class ParallaxLayer2D : MonoBehaviour
 {
     [Header("Parallax Factors")]

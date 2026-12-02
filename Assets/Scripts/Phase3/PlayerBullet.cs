@@ -1,10 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Glorb's plasma bullet with smooth forward acceleration (depth & punchy feel)
-/// plus optional piercing mode for the time-limited Laser Blaster upgrade.
-/// </summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D))]
 public class PlayerBullet : MonoBehaviour
 {

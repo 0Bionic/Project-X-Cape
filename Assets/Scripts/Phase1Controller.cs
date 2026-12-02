@@ -37,8 +37,15 @@ public class Phase1Controller : MonoBehaviour
     [SerializeField] Sprite[] jumpFrames;
     [SerializeField] Sprite[] hurtFrames;
     [SerializeField] Sprite[] attackFrames;
+    [Tooltip("Animator-driven Dash Puff VFX prefab (preferred). Falls back to dashPuffFrames if unassigned.")]
+    [SerializeField] GameObject dashPuffVfxPrefab;
     [SerializeField] Sprite[] dashPuffFrames;
     [SerializeField, Min(1f)] float dashPuffFrameRate = 32f;
+
+    static readonly int AnimSpeedHash = Animator.StringToHash("Speed");
+    static readonly int AnimGroundedHash = Animator.StringToHash("IsGrounded");
+    static readonly int AnimHurtHash = Animator.StringToHash("IsHurt");
+    static readonly int AnimAttackHash = Animator.StringToHash("Attack");
 
     [Header("Sounds")]
     [SerializeField] AudioClip hurtSound;
@@ -56,6 +63,7 @@ public class Phase1Controller : MonoBehaviour
 
     Rigidbody2D body;
     SpriteRenderer spriteRenderer;
+    Animator playerAnimator;
     ParticleSystem dashParticles;
     AudioSource hurtSource;
     PlayerHealth playerHealth;
@@ -135,24 +143,40 @@ public class Phase1Controller : MonoBehaviour
         hurtSource.spatialBlend = 0f;
         playerHealth = GetComponent<PlayerHealth>();
 
-        spriteRenderer = GetComponent<SpriteRenderer>();
-        if (spriteRenderer == null)
-            spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
-
-        if (spriteRenderer.transform == transform)
+        Transform existingVisual = transform.Find("Visual");
+        SpriteRenderer existingVisualSr = existingVisual != null ? existingVisual.GetComponent<SpriteRenderer>() : null;
+        if (existingVisualSr != null)
         {
-            GameObject visual = new GameObject("Visual");
-            visual.transform.SetParent(transform, false);
-            SpriteRenderer visualRenderer = visual.AddComponent<SpriteRenderer>();
-            visualRenderer.sprite = spriteRenderer.sprite;
-            visualRenderer.color = spriteRenderer.color;
-            visualRenderer.flipX = spriteRenderer.flipX;
-            visualRenderer.flipY = spriteRenderer.flipY;
-            visualRenderer.sortingLayerID = spriteRenderer.sortingLayerID;
-            visualRenderer.sortingOrder = spriteRenderer.sortingOrder;
-            spriteRenderer.enabled = false;
-            spriteRenderer = visualRenderer;
+            SpriteRenderer rootSr = GetComponent<SpriteRenderer>();
+            if (rootSr != null)
+                rootSr.enabled = false;
+            spriteRenderer = existingVisualSr;
         }
+        else
+        {
+            spriteRenderer = GetComponent<SpriteRenderer>();
+            if (spriteRenderer == null)
+                spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
+
+            if (spriteRenderer.transform == transform)
+            {
+                GameObject visual = new GameObject("Visual");
+                visual.transform.SetParent(transform, false);
+                SpriteRenderer visualRenderer = visual.AddComponent<SpriteRenderer>();
+                visualRenderer.sprite = spriteRenderer.sprite;
+                visualRenderer.color = spriteRenderer.color;
+                visualRenderer.flipX = spriteRenderer.flipX;
+                visualRenderer.flipY = spriteRenderer.flipY;
+                visualRenderer.sortingLayerID = spriteRenderer.sortingLayerID;
+                visualRenderer.sortingOrder = spriteRenderer.sortingOrder;
+                spriteRenderer.enabled = false;
+                spriteRenderer = visualRenderer;
+            }
+        }
+
+        playerAnimator = GetComponent<Animator>();
+        if (playerAnimator != null && playerAnimator.runtimeAnimatorController != null)
+            playerAnimator.Rebind();
 
         spriteRestLocalPosition = spriteRenderer.transform.localPosition;
         spriteColor = spriteRenderer.color;
@@ -267,18 +291,14 @@ public class Phase1Controller : MonoBehaviour
 
     static Vector2 ReadMoveInput()
     {
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard == null)
-            return Vector2.zero;
-
         Vector2 input = Vector2.zero;
-        if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed)
+        if (InputBindings.IsPressed(GameAction.MoveUp))
             input.y += 1f;
-        if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed)
+        if (InputBindings.IsPressed(GameAction.MoveDown))
             input.y -= 1f;
-        if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed)
+        if (InputBindings.IsPressed(GameAction.MoveRight))
             input.x += 1f;
-        if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed)
+        if (InputBindings.IsPressed(GameAction.MoveLeft))
             input.x -= 1f;
 
         return input;
@@ -286,14 +306,12 @@ public class Phase1Controller : MonoBehaviour
 
     static bool WasJumpPressed()
     {
-        Keyboard keyboard = Keyboard.current;
-        return keyboard != null && keyboard.spaceKey.wasPressedThisFrame;
+        return InputBindings.WasPressedThisFrame(GameAction.Jump);
     }
 
     static bool WasDashPressed()
     {
-        Mouse mouse = Mouse.current;
-        return mouse != null && mouse.rightButton.wasPressedThisFrame;
+        return InputBindings.WasPressedThisFrame(GameAction.Dash);
     }
 
     void UpdateFacing()
@@ -340,17 +358,17 @@ public class Phase1Controller : MonoBehaviour
 
     public void Hit()
     {
-        Hit(transform.position, false);
+        Hit(transform.position, false, 1f);
     }
 
-    public void Hit(Vector2 sourcePosition, bool isPitHazard)
+    public void Hit(Vector2 sourcePosition, bool isPitHazard, float knockbackMultiplier = 1f)
     {
         if (playerHealth == null)
             playerHealth = GetComponent<PlayerHealth>();
 
         if (playerHealth != null && playerHealth.enabled)
         {
-            playerHealth.TakeDamage(1, sourcePosition, isPitHazard);
+            playerHealth.TakeDamage(1, sourcePosition, isPitHazard, knockbackMultiplier);
             return;
         }
 
@@ -442,10 +460,14 @@ public class Phase1Controller : MonoBehaviour
         }
     }
 
+    bool HasAnimatorController => playerAnimator != null && playerAnimator.runtimeAnimatorController != null;
+
     public void TriggerAttackAnimation(float duration = 0.22f)
     {
         attackAnimDuration = Mathf.Max(0.05f, duration);
         attackAnimTimer = attackAnimDuration;
+        if (HasAnimatorController)
+            playerAnimator.SetTrigger(AnimAttackHash);
     }
 
     void Jump()
@@ -510,11 +532,20 @@ public class Phase1Controller : MonoBehaviour
     void UpdateAnimation()
     {
         spriteRenderer.transform.localPosition = spriteRestLocalPosition;
+        bool useAnimator = HasAnimatorController;
 
         if (hurting)
         {
             hurtTime += Time.deltaTime;
             spriteRenderer.color = HurtTint;
+            if (useAnimator)
+            {
+                playerAnimator.SetBool(AnimHurtHash, true);
+                if (hurtTime >= 0.5f)
+                    FinishHurt();
+                return;
+            }
+
             if (hurtFrames != null && hurtFrames.Length > 0)
             {
                 int frame = Mathf.FloorToInt(hurtTime * hurtFrameRate);
@@ -553,9 +584,27 @@ public class Phase1Controller : MonoBehaviour
             }
             else
             {
-                PlayRun();
+                if (useAnimator)
+                {
+                    playerAnimator.SetBool(AnimHurtHash, false);
+                    playerAnimator.SetBool(AnimGroundedHash, grounded);
+                    playerAnimator.SetFloat(AnimSpeedHash, 1f);
+                }
+                else
+                {
+                    PlayRun();
+                }
                 return;
             }
+        }
+
+        if (useAnimator)
+        {
+            playerAnimator.SetBool(AnimHurtHash, false);
+            playerAnimator.SetBool(AnimGroundedHash, grounded && !jumping);
+            float moveSpeedVal = (moveInput.y < 0f && Mathf.Abs(moveInput.x) <= 0.01f) ? 0f : Mathf.Abs(moveInput.x);
+            playerAnimator.SetFloat(AnimSpeedHash, moveSpeedVal);
+            return;
         }
 
         if (attackAnimTimer > 0f && attackFrames != null && attackFrames.Length > 0)
@@ -840,6 +889,21 @@ public class Phase1Controller : MonoBehaviour
         float scale = Mathf.Max(0.15f, transform.lossyScale.x);
         Vector3 spawnPos = spriteRenderer.transform.position - new Vector3(dashDirection.x, dashDirection.y, 0f) * (0.12f * scale);
 
+        // Use animated dash puff prefab if set
+        if (dashPuffVfxPrefab != null)
+        {
+            float angle = Mathf.Atan2(-dashDirection.y, -dashDirection.x) * Mathf.Rad2Deg;
+            GameObject puff = Instantiate(dashPuffVfxPrefab, spawnPos, Quaternion.Euler(0f, 0f, angle));
+            puff.transform.localScale = Vector3.one * (0.24f * scale);
+            SpriteRenderer sr = puff.GetComponentInChildren<SpriteRenderer>();
+            if (sr != null)
+            {
+                sr.sortingLayerID = spriteRenderer.sortingLayerID;
+                sr.sortingOrder = spriteRenderer.sortingOrder - 1;
+            }
+            return;
+        }
+
         if (dashPuffFrames != null && dashPuffFrames.Length > 0)
         {
             GameObject puff = new GameObject("GlorbDashPuffVFX");
@@ -859,7 +923,7 @@ public class Phase1Controller : MonoBehaviour
             return;
         }
 
-        // Clean soft-glow wind burst fallback (never ugly grey blocks!)
+        // Fallback glow puff if no dash prefab or frames are set
         GameObject ring = new GameObject("GlorbDashGlowPuff");
         ring.transform.position = spawnPos;
         ring.transform.localScale = Vector3.one * (0.35f * scale);

@@ -2,10 +2,6 @@ using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Multi-heart health, 1.5s invincibility flicker, knockback, pit-fall heart loss,
-/// and full-death retry handling for Phase 2 / 3-1 / 3-2 (Phase 1 stays 1-hit respawn).
-/// </summary>
 public class PlayerHealth : MonoBehaviour
 {
     [Header("Hearts & Persistence")]
@@ -108,12 +104,12 @@ public class PlayerHealth : MonoBehaviour
         }
     }
 
-    public void TakeDamage(int amount, Vector2 sourcePosition, bool isPitHazard = false)
+    public void TakeDamage(int amount, Vector2 sourcePosition, bool isPitHazard = false, float knockbackMultiplier = 1f)
     {
         if (IsDead || amount <= 0)
             return;
 
-        // Regular attacks respect I-frames; falling into BottomWall_Death still deducts 1 heart and rescues Glorb.
+        // Normal hits respect invincibility; pit falls always cost 1 heart and respawn Glorb
         if (!isPitHazard && IsInvincible)
             return;
 
@@ -126,7 +122,7 @@ public class PlayerHealth : MonoBehaviour
             audioSource.PlayOneShot(hurtClip, GameSettings.EffectiveSfxVolume);
 
         if (cameraFollow != null && damageCameraShake > 0f)
-            cameraFollow.Shake(damageCameraShake, damageShakeDuration);
+            cameraFollow.Shake(damageCameraShake * Mathf.Max(1f, knockbackMultiplier * 0.7f), damageShakeDuration);
 
         OnDamaged?.Invoke();
         OnHealthChanged?.Invoke(CurrentHearts, MaxHearts);
@@ -151,10 +147,12 @@ public class PlayerHealth : MonoBehaviour
         {
             float pushDir = transform.position.x >= sourcePosition.x ? 1f : -1f;
             float scaleRatio = Mathf.Max(1f, controller.MovementScale / 10f);
+            float kbMult = Mathf.Max(0.25f, knockbackMultiplier);
             Vector2 knockback = new Vector2(
-                pushDir * knockbackHorizontalSpeed * scaleRatio,
-                knockbackUpwardSpeed * scaleRatio);
-            controller.ApplyKnockback(knockback, knockbackControlLock);
+                pushDir * knockbackHorizontalSpeed * scaleRatio * kbMult,
+                knockbackUpwardSpeed * scaleRatio * Mathf.Lerp(1f, kbMult, 0.45f));
+            float lockTime = knockbackControlLock * Mathf.Lerp(1f, 1.55f, Mathf.Clamp01(kbMult - 1f));
+            controller.ApplyKnockback(knockback, lockTime);
         }
     }
 
@@ -191,10 +189,6 @@ public class PlayerHealth : MonoBehaviour
         OnHealthChanged?.Invoke(CurrentHearts, MaxHearts);
     }
 
-    /// <summary>
-    /// Full Phase 3-2 retry: restores hearts and resets ammo to tunable default (or higher explored entry ammo)
-    /// and reloads the active scene so Elon, animations, and intro restart cleanly.
-    /// </summary>
     public void RetryCurrentPhase()
     {
         Time.timeScale = 1f;
