@@ -47,6 +47,22 @@ public static class Walls
         return false;
     }
 
+    // How far a ray can travel from 'from' in 'direction' before it hits a wall.
+    // Returns maxDistance if there is no wall in the way.
+    // Used by TorchLight so the officers' light stops at buildings.
+    public static float DistanceToWall(Vector2 from, Vector2 direction, float maxDistance)
+    {
+        float closest = maxDistance;
+
+        RaycastHit2D[] hits = Physics2D.RaycastAll(from, direction, maxDistance);
+        foreach (RaycastHit2D hit in hits)
+        {
+            if (IsWall(hit.collider) && hit.distance < closest)
+                closest = hit.distance;
+        }
+        return closest;
+    }
+
     // Circle cast: like a raycast, but the ray is as thick as the NPC's body.
     // Used to shorten A* paths: if the NPC's whole body fits along a straight line,
     // it can walk straight there instead of following every grid cell.

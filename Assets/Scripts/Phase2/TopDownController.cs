@@ -6,14 +6,20 @@ using UnityEngine.SceneManagement;
 [RequireComponent(typeof(Animator))]
 public class TopDownController : MonoBehaviour
 {
-    [SerializeField, Min(0f)] float moveSpeed = 6f;
+    [SerializeField, Min(0f)] float moveSpeed = 1.3f;
+    [Tooltip("Speed while holding Shift.")]
+    [SerializeField, Min(0f)] float sprintSpeed = 2.2f;
     [SerializeField, Min(0f)] float reloadDelay = 0.4f;
+    [Tooltip("Seconds between two footstep sounds while walking.")]
+    [SerializeField, Min(0.05f)] float footstepInterval = 0.35f;
 
     Rigidbody2D body;
     SpriteRenderer spriteRenderer;
     Animator animator;
     Vector2 moveInput;
     bool dead;
+    bool sprinting;
+    float footstepTimer;
 
     void Awake()
     {
@@ -31,6 +37,11 @@ public class TopDownController : MonoBehaviour
             spriteRenderer.flipY = false;
     }
 
+    void Start()
+    {
+        Phase2Audio.PlayMusic("Music");
+    }
+
     void Update()
     {
         if (dead)
@@ -40,11 +51,38 @@ public class TopDownController : MonoBehaviour
         if (moveInput.sqrMagnitude > 1f)
             moveInput.Normalize();
 
+        sprinting = IsSprintKeyHeld();
+
         if (spriteRenderer != null && Mathf.Abs(moveInput.x) > 0.01f)
             spriteRenderer.flipX = moveInput.x < 0f;
 
         if (animator != null)
             animator.SetFloat("Speed", moveInput.magnitude);
+
+        PlayFootsteps();
+    }
+
+    // While the player is moving, play a footstep sound every 'footstepInterval' seconds.
+    void PlayFootsteps()
+    {
+        bool isMoving = moveInput.sqrMagnitude > 0.01f;
+        if (!isMoving)
+        {
+            footstepTimer = 0f; // so the first step plays as soon as we start walking again
+            return;
+        }
+
+        footstepTimer -= Time.deltaTime;
+        if (footstepTimer <= 0f)
+        {
+            Phase2Audio.PlaySound("Footstep", 0.5f);
+
+            // Steps come twice as fast while sprinting.
+            if (sprinting)
+                footstepTimer = footstepInterval / 2f;
+            else
+                footstepTimer = footstepInterval;
+        }
     }
 
     void FixedUpdate()
@@ -55,7 +93,8 @@ public class TopDownController : MonoBehaviour
             return;
         }
 
-        body.linearVelocity = moveInput * moveSpeed;
+        float speed = sprinting ? sprintSpeed : moveSpeed;
+        body.linearVelocity = moveInput * speed;
     }
 
     public void CaughtByOfficer()
@@ -73,12 +112,24 @@ public class TopDownController : MonoBehaviour
         if (spriteRenderer != null)
             spriteRenderer.color = Color.red;
 
+        Phase2Audio.PlaySound("Caught");
+
         Invoke(nameof(ReloadPhase), reloadDelay);
     }
 
     void ReloadPhase()
     {
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    // True while either Shift key is held down.
+    static bool IsSprintKeyHeld()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null)
+            return false;
+
+        return keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
     }
 
     static Vector2 ReadMoveInput()

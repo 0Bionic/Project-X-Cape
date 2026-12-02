@@ -37,7 +37,7 @@ public class PathFollower : MonoBehaviour
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
 
         // Kinematic = moved by our code, not pushed around by physics forces.
-        // Collisions with the player are still reported (needed for catching).
+        // Touching the player is still reported (officers use this for catching).
         body.bodyType = RigidbodyType2D.Kinematic;
         body.gravityScale = 0f;
         body.constraints = RigidbodyConstraints2D.FreezeRotation;

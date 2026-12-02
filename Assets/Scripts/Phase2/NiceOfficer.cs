@@ -14,6 +14,7 @@ using UnityEngine;
 //
 // Seeing the player uses LineOfSight (distance + view cone + raycast).
 // Moving uses PathFollower (A* path + animations).
+// The view cone is shown in the game by TorchLight (yellow normally, red while chasing).
 [RequireComponent(typeof(PathFollower))]
 public class NiceOfficer : MonoBehaviour
 {
@@ -22,6 +23,12 @@ public class NiceOfficer : MonoBehaviour
     [Header("Vision")]
     [SerializeField, Min(0.1f)] float viewDistance = 3f;
     [SerializeField, Range(1f, 360f)] float viewAngle = 90f;
+
+    [Header("Torch Light")]
+    [Tooltip("Colour of the view cone normally. The 4th value (alpha) is how see-through it is.")]
+    [SerializeField] Color torchColor = new Color(1f, 0.95f, 0.6f, 0.25f);
+    [Tooltip("Colour of the view cone while chasing the player.")]
+    [SerializeField] Color chaseTorchColor = new Color(1f, 0.2f, 0.2f, 0.3f);
 
     [Header("Patrol")]
     [Tooltip("Points to walk between. Leave empty to guard the spawn point instead.")]
@@ -32,7 +39,8 @@ public class NiceOfficer : MonoBehaviour
     [Header("Chase / Search")]
     [Tooltip("How often (seconds) to recalculate the A* path while chasing.")]
     [SerializeField, Min(0.05f)] float repathInterval = 0.3f;
-    [SerializeField, Min(0.05f)] float catchDistance = 0.3f;
+    [Tooltip("The player is caught when they get this close to the officer.")]
+    [SerializeField, Min(0.05f)] float catchDistance = 0.25f;
     [Tooltip("How long to look around the last known position before going back to patrol.")]
     [SerializeField, Min(0f)] float searchTime = 4f;
 
@@ -40,8 +48,9 @@ public class NiceOfficer : MonoBehaviour
     PathFollower mover;
     Animator animator;
     TopDownController player;
+    TorchLight torch;
 
-    Vector2 guardPost;               // where we spawned
+    Vector2 guardPost;              // where we spawned
     int patrolIndex;
     Vector2 lastKnownPlayerPosition;
     float waitTimer;
@@ -58,7 +67,26 @@ public class NiceOfficer : MonoBehaviour
     {
         player = FindAnyObjectByType<TopDownController>();
         guardPost = transform.position;
+        CreateTorchLight();
         ChangeState(State.Patrol);
+    }
+
+    // Makes a child object that draws our view cone in the game, like a torch.
+    void CreateTorchLight()
+    {
+        GameObject torchObject = new GameObject("Torch Light");
+        torchObject.transform.SetParent(transform, false);
+        torch = torchObject.AddComponent<TorchLight>();
+    }
+
+    // LateUpdate runs after every Update, so the light uses this frame's final facing direction.
+    void LateUpdate()
+    {
+        if (torch == null)
+            return;
+
+        Color color = state == State.Chase ? chaseTorchColor : torchColor;
+        torch.Draw(mover.Facing, viewDistance, viewAngle, color);
     }
 
     void Update()
@@ -109,6 +137,7 @@ public class NiceOfficer : MonoBehaviour
 
             case State.Chase:
                 nextRepathTime = 0f; // make a path straight away
+                Phase2Audio.PlaySound("OfficerAlert", 0.7f);
                 break;
 
             case State.Search:
@@ -208,13 +237,15 @@ public class NiceOfficer : MonoBehaviour
         return distance <= catchDistance;
     }
 
-    // Bumping into the player also counts as catching them.
-    void OnCollisionEnter2D(Collision2D collision)
+    // Touching the player also counts as catching them.
+    // The officer's collider is a trigger, so it doesn't physically block the player;
+    // Unity calls this method when the player walks into it instead.
+    void OnTriggerEnter2D(Collider2D other)
     {
         if (state == State.Catch || player == null)
             return;
 
-        if (collision.collider.GetComponentInParent<TopDownController>() == player)
+        if (other.GetComponentInParent<TopDownController>() == player)
             ChangeState(State.Catch);
     }
 
