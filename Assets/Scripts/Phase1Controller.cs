@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(SpriteRenderer))]
@@ -74,6 +75,9 @@ public class Phase1Controller : MonoBehaviour
     float knockbackLockTimer;
     float jumpSpeed;
     Vector3 spawnPosition;
+    static Vector3 checkpointForReload;
+    static string sceneForReload;
+    bool reloadingScene;
     bool jumping;
     bool hurting;
     bool deadState;
@@ -110,6 +114,12 @@ public class Phase1Controller : MonoBehaviour
         EffectiveMaxSpeed,
         Mathf.Sqrt(2f * EffectiveGravity * Mathf.Max(EffectiveJumpHeight, 0.01f)));
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ClearReloadCheckpoint()
+    {
+        checkpointForReload = Vector3.zero;
+        sceneForReload = null;
+    }
     void Awake()
     {
         body = GetComponent<Rigidbody2D>();
@@ -153,6 +163,16 @@ public class Phase1Controller : MonoBehaviour
             spriteRenderer.sprite = idleFrames[0];
 
         spawnPosition = transform.position;
+
+        // Static state survives a scene reload, but is consumed by its new player.
+        if (sceneForReload == gameObject.scene.path)
+        {
+            spawnPosition = checkpointForReload;
+            transform.position = spawnPosition;
+            body.position = new Vector2(spawnPosition.x, spawnPosition.y);
+            body.linearVelocity = Vector2.zero;
+            sceneForReload = null;
+        }
     }
 
     void OnDisable()
@@ -165,12 +185,11 @@ public class Phase1Controller : MonoBehaviour
 
     void Update()
     {
-        if (deadState)
+        if (deadState || reloadingScene)
             return;
 
         if (attackAnimTimer > 0f)
             attackAnimTimer = Mathf.Max(0f, attackAnimTimer - Time.deltaTime);
-
         moveInput = ReadMoveInput();
         bool locked = hurting || knockbackLockTimer > 0f;
         if (!locked && moveInput.sqrMagnitude > 0f)
@@ -511,6 +530,9 @@ public class Phase1Controller : MonoBehaviour
                 FinishHurt();
         }
 
+        if (reloadingScene)
+            return;
+
         if (dashing)
         {
             dashTime += Time.deltaTime;
@@ -579,15 +601,15 @@ public class Phase1Controller : MonoBehaviour
 
     void FinishHurt()
     {
-        hurting = false;
-        hurtTime = 0f;
+        if (reloadingScene)
+            return;
+
+        reloadingScene = true;
         body.linearVelocity = Vector2.zero;
-        transform.position = spawnPosition;
-        jumpsUsed = 0;
-        grounded = false;
-        jumping = false;
-        if (spriteRenderer != null)
-            spriteRenderer.color = spriteColor;
+
+        checkpointForReload = spawnPosition;
+        sceneForReload = gameObject.scene.path;
+        SceneManager.LoadScene(sceneForReload, LoadSceneMode.Single);
     }
 
     public void SetRespawnPoint(Vector3 position)

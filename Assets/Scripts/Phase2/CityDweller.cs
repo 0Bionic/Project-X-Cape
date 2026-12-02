@@ -1,80 +1,173 @@
 using UnityEngine;
 
-[RequireComponent(typeof(Rigidbody2D))]
+// City dweller AI, built as a finite state machine (FSM).
+//
+//   Idle --(timer)--> Wander --(arrived)--> Idle
+//     \                  |
+//      +--(sees player)--+--> Flee --(arrived somewhere safe)--> Idle
+//
+// Idle   : stand still for a random amount of time.
+// Wander : walk to a random free spot near home (path found with A*).
+// Flee   : the dweller saw the alien! Alert nearby officers, then run to a spot far from it.
+//
+// Seeing the player uses LineOfSight (distance + view cone + raycast).
+// Moving uses PathFollower (A* path + animations).
+[RequireComponent(typeof(PathFollower))]
 public class CityDweller : MonoBehaviour
 {
-    [SerializeField, Min(0f)] float evadeSpeed = 3.5f;
-    [SerializeField, Min(0.1f)] float viewDistance = 5f;
-    [SerializeField, Range(1f, 360f)] float viewAngle = 120f;
-    [SerializeField, Min(0.1f)] float alertRadius = 6f;
+    enum State { Idle, Wander, Flee }
 
-    Rigidbody2D body;
-    SpriteRenderer spriteRenderer;
-    Transform player;
+    [Header("Vision")]
+    [SerializeField, Min(0.1f)] float viewDistance = 2.5f;
+    [SerializeField, Range(1f, 360f)] float viewAngle = 120f;
+
+    [Header("Wandering")]
+    [Tooltip("How far from its starting point the dweller will wander.")]
+    [SerializeField, Min(0f)] float wanderRadius = 1.5f;
+    [SerializeField, Min(0f)] float minIdleTime = 1.5f;
+    [SerializeField, Min(0f)] float maxIdleTime = 4f;
+
+    [Header("Fleeing")]
+    [Tooltip("How far the dweller looks for a place to run to.")]
+    [SerializeField, Min(0.5f)] float fleeDistance = 3f;
+    [Tooltip("Officers within this distance are alerted when the dweller spots the player.")]
+    [SerializeField, Min(0.1f)] float alertRadius = 4f;
+    [Tooltip("Minimum seconds between two alerts from the same dweller.")]
+    [SerializeField, Min(0f)] float alertCooldown = 3f;
+
+    State state;
+    PathFollower mover;
+    TopDownController player;
+    Vector2 home;
+    float idleTimer;
+    float nextAlertTime;
 
     void Awake()
     {
-        body = GetComponent<Rigidbody2D>();
-        body.gravityScale = 0f;
-        body.linearDamping = 0f;
-        body.constraints = RigidbodyConstraints2D.FreezeRotation;
-        body.interpolation = RigidbodyInterpolation2D.Interpolate;
-        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        mover = GetComponent<PathFollower>();
     }
 
     void Start()
     {
-        TopDownController controller = FindAnyObjectByType<TopDownController>();
-        if (controller != null)
-            player = controller.transform;
+        player = FindAnyObjectByType<TopDownController>();
+        home = transform.position;
+        ChangeState(State.Idle);
     }
 
-    void FixedUpdate()
+    void Update()
     {
         if (player == null)
-        {
-            body.linearVelocity = Vector2.zero;
             return;
-        }
 
-        bool seesPlayer = LineOfSight.CanSee(transform, player, viewDistance, viewAngle);
-        if (!seesPlayer)
+        bool seesPlayer = LineOfSight.CanSee(transform.position, mover.Facing, player.transform.position, viewDistance, viewAngle);
+        if (seesPlayer && state != State.Flee)
+            ChangeState(State.Flee);
+
+        switch (state)
         {
-            body.linearVelocity = Vector2.zero;
-            return;
+            case State.Idle:
+                idleTimer -= Time.deltaTime;
+                if (idleTimer <= 0f)
+                    ChangeState(State.Wander);
+                break;
+
+            case State.Wander:
+                if (!mover.IsMoving)
+                    ChangeState(State.Idle);
+                break;
+
+            case State.Flee:
+                if (!mover.IsMoving)
+                    ChangeState(State.Idle); // reached safety, calm down
+                break;
         }
-
-        Vector2 offset = (Vector2)player.position - body.position;
-        Vector2 direction;
-        if (offset.sqrMagnitude > 0.001f)
-            direction = -offset.normalized;
-        else
-            direction = Vector2.left;
-
-        body.linearVelocity = direction * evadeSpeed;
-        AlertOfficers();
-
-        if (spriteRenderer != null && Mathf.Abs(direction.x) > 0.01f)
-            spriteRenderer.flipX = direction.x < 0f;
     }
 
-    void AlertOfficers()
+    // Everything that should happen once, at the moment we enter a state.
+    void ChangeState(State newState)
     {
-        Collider2D[] nearby = Physics2D.OverlapCircleAll(transform.position, alertRadius);
-        for (int i = 0; i < nearby.Length; i++)
+        state = newState;
+
+        switch (newState)
         {
-            NiceOfficer officer = nearby[i].GetComponent<NiceOfficer>();
-            if (officer == null)
-                officer = nearby[i].GetComponentInParent<NiceOfficer>();
-            if (officer != null)
-                officer.Alert();
+            case State.Idle:
+                mover.Stop();
+                idleTimer = Random.Range(minIdleTime, maxIdleTime);
+                break;
+
+            case State.Wander:
+                if (!mover.MoveTo(PickWanderSpot(), false))
+                    ChangeState(State.Idle);
+                break;
+
+            case State.Flee:
+                AlertNearbyOfficers();
+                if (!mover.MoveTo(PickFleeSpot(), true))
+                    ChangeState(State.Idle);
+                break;
         }
+    }
+
+    // A random free spot near home, so dwellers don't drift across the whole map.
+    Vector2 PickWanderSpot()
+    {
+        PathGrid grid = PathGrid.Instance;
+        if (grid != null && grid.TryGetRandomWalkablePoint(home, wanderRadius, out Vector2 spot))
+            return spot;
+        return home;
+    }
+
+    // Try a few random spots around us and keep the one furthest from the player.
+    Vector2 PickFleeSpot()
+    {
+        Vector2 playerPosition = player.transform.position;
+        Vector2 bestSpot = transform.position;
+        float bestDistance = -1f;
+
+        PathGrid grid = PathGrid.Instance;
+        if (grid == null)
+            return bestSpot;
+
+        for (int i = 0; i < 8; i++)
+        {
+            if (!grid.TryGetRandomWalkablePoint(transform.position, fleeDistance, out Vector2 candidate))
+                continue;
+
+            float distanceFromPlayer = Vector2.Distance(candidate, playerPosition);
+            if (distanceFromPlayer > bestDistance)
+            {
+                bestDistance = distanceFromPlayer;
+                bestSpot = candidate;
+            }
+        }
+
+        return bestSpot;
+    }
+
+    void AlertNearbyOfficers()
+    {
+        // A dweller that is cornered keeps re-entering Flee, so only shout every few seconds.
+        if (Time.time < nextAlertTime)
+            return;
+        nextAlertTime = Time.time + alertCooldown;
+
+        Collider2D[] nearby = Physics2D.OverlapCircleAll(transform.position, alertRadius);
+        foreach (Collider2D collider in nearby)
+        {
+            NiceOfficer officer = collider.GetComponentInParent<NiceOfficer>();
+            if (officer != null)
+                officer.Alert(player.transform.position);
+        }
+    }
+
+    void OnDrawGizmos()
+    {
+        Vector2 facing = mover != null ? mover.Facing : Vector2.right;
+        LineOfSight.DrawViewCone(transform.position, facing, viewDistance, viewAngle, Color.yellow);
     }
 
     void OnDrawGizmosSelected()
     {
-        Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.9f);
-        Gizmos.DrawWireSphere(transform.position, viewDistance);
         Gizmos.color = new Color(1f, 0.4f, 0.1f, 0.9f);
         Gizmos.DrawWireSphere(transform.position, alertRadius);
     }

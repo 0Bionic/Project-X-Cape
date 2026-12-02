@@ -13,6 +13,8 @@ GameObject:
   - component: {fileID: -1300750067634133125}
   - component: {fileID: -6822979601630777972}
   - component: {fileID: -7950289496626791262}
+  - component: {fileID: 3311402581927751001}
+  - component: {fileID: 3311402581927751002}
   m_Layer: 0
   m_Name: CityDweller
   m_TagString: Untagged
@@ -84,15 +86,15 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 1
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 4723107735738678597, guid: 73f3309c97c289f4a9975c5625d36a40, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 0.33, y: 0.66}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 0
+  m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
 --- !u!61 &-1300750067634133125
 BoxCollider2D:
@@ -138,7 +140,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.0001, y: 0.0001}
+  m_Size: {x: 0.3, y: 0.6}
   m_EdgeRadius: 0
 --- !u!50 &-6822979601630777972
 Rigidbody2D:
@@ -148,14 +150,14 @@ Rigidbody2D:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5490465706353417248}
-  m_BodyType: 0
+  m_BodyType: 1
   m_Simulated: 1
   m_UseFullKinematicContacts: 0
   m_UseAutoMass: 0
   m_Mass: 1
   m_LinearDamping: 0
   m_AngularDamping: 0.05
-  m_GravityScale: 1
+  m_GravityScale: 0
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -163,10 +165,10 @@ Rigidbody2D:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_SleepingMode: 1
   m_CollisionDetection: 0
-  m_Constraints: 0
+  m_Constraints: 4
 --- !u!114 &-7950289496626791262
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -179,7 +181,48 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d8ff48ae5d2a3164b8b5e5c067036520, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CityDweller
-  evadeSpeed: 3.5
-  viewDistance: 5
+  viewDistance: 2.5
   viewAngle: 120
-  alertRadius: 6
+  wanderRadius: 1.5
+  minIdleTime: 1.5
+  maxIdleTime: 4
+  fleeDistance: 3
+  alertRadius: 4
+  alertCooldown: 3
+--- !u!95 &3311402581927751001
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5490465706353417248}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 65ed4e73cda345cf852947baa79542d5, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &3311402581927751002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5490465706353417248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6196b728bd3e4c4f97397bb55058f0af, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PathFollower
+  walkSpeed: 0.6
+  runSpeed: 1.6
+  waypointReachedDistance: 0.05

@@ -1,35 +1,64 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 [RequireComponent(typeof(BoxCollider2D))]
 public class CampfireCheckpoint : MonoBehaviour
 {
     [SerializeField] Transform respawnPoint;
+    [SerializeField] Key interactionKey = Key.E;
+    [SerializeField] Text promptText;
 
     BoxCollider2D interactionArea;
+    Phase1Controller player;
+    Collider2D playerCollider;
 
     void Awake()
     {
         interactionArea = GetComponent<BoxCollider2D>();
         interactionArea.isTrigger = true;
+        ShowPrompt(false);
     }
 
-    void OnTriggerStay2D(Collider2D other)
+    void Start()
     {
-        Phase1Controller player =
-            other.GetComponentInParent<Phase1Controller>();
+        player = FindAnyObjectByType<Phase1Controller>();
+        if (player != null)
+            playerCollider = player.GetComponent<Collider2D>();
+    }
 
-        if (player == null)
-            return;
-
+    void Update()
+    {
         Keyboard keyboard = Keyboard.current;
+        bool nearby = player != null && player.isActiveAndEnabled &&
+            playerCollider != null && playerCollider.enabled &&
+            interactionArea.enabled &&
+            interactionArea.Distance(playerCollider).isOverlapped;
 
-        if (keyboard == null || !keyboard.eKey.isPressed)
-            return;
+        if (promptText != null)
+        {
+            string keyName = keyboard != null
+                ? keyboard[interactionKey].displayName
+                : interactionKey.ToString();
+            promptText.text = $"[Press {keyName} to set Respawn Point]";
+        }
 
-        if (respawnPoint == null)
-            return;
+        ShowPrompt(nearby);
+        if (nearby && keyboard != null && respawnPoint != null &&
+            keyboard[interactionKey].wasPressedThisFrame)
+        {
+            player.SetRespawnPoint(respawnPoint.position);
+        }
+    }
 
-        player.SetRespawnPoint(respawnPoint.position);
+    void OnDisable()
+    {
+        ShowPrompt(false);
+    }
+
+    void ShowPrompt(bool visible)
+    {
+        if (promptText != null && promptText.gameObject.activeSelf != visible)
+            promptText.gameObject.SetActive(visible);
     }
 }

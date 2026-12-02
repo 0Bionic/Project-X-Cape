@@ -1,0 +1,18 @@
+PHASE 1 BACKGROUND ART CREDITS AND LICENSE SOURCES
+
+Admurin - Parallax Backgrounds: Plains, Snowy Mountains, and Caves
+https://admurin.itch.io/parallax-backgrounds-plains
+https://admurin.itch.io/parallax-backgrounds-snowy-mountains
+https://admurin.itch.io/parallax-backgrounds-caves
+Creator terms at download (2026-12-02): personal and commercial game use and modification allowed; attribution optional. Do not resell or redistribute as standalone game assets. No NFT use or use for training AI. Assets are included as part of Project X-Cape, not as an asset pack.
+Source PNG files are unchanged. Imported at point filtering, without compression. Unused composite previews were omitted.
+
+SlashDashGamesStudio / artist Seetyaji - Parallax Cave Background Assets
+https://slashdashgamesstudio.itch.io/cave-background-assets
+Licensed under Creative Commons Attribution 4.0 International:
+https://creativecommons.org/licenses/by/4.0/
+Artwork supplied by SlashDashGamesStudio; commissioned artist credited as Seetyaji.
+Source PNG files unchanged. Arranged into three parallax depth groups for this project, with adjustable Unity sprite tinting, sizing, and background transitions.
+Include this attribution with redistributed builds (for example, in the game's credits or accompanying credits file).
+
+Section arrangement: 1 plains; 2 Admurin caves; 3 snowy mountains; 4 SlashDash caves; 5 plains/mountain descent; 6 plains at the highway below the final fall.
