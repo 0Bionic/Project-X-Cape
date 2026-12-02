@@ -26,6 +26,10 @@ public class WindZone2D : MonoBehaviour
     [Tooltip("Inactive time between gusts. Zero means always active.")]
     [SerializeField, Min(0f)] float timeBetweenActivations = 0f;
 
+    [Header("Effects")]
+    [Tooltip("Configure the effect directly on this child Particle System in Unity.")]
+    [SerializeField] ParticleSystem windParticles;
+
     static readonly List<WindZone2D> zones = new();
 
     BoxCollider2D area;
@@ -45,6 +49,7 @@ public class WindZone2D : MonoBehaviour
         ConfigureArea();
 
         timer = activeDuration;
+        SyncWindEmission();
     }
 
     void OnEnable()
@@ -55,6 +60,27 @@ public class WindZone2D : MonoBehaviour
     void OnDisable()
     {
         zones.Remove(this);
+        if (windParticles != null)
+            windParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+    }
+
+    void LateUpdate()
+    {
+        SyncWindEmission();
+    }
+
+    void SyncWindEmission()
+    {
+        if (windParticles == null) return;
+
+        if (IsActive)
+        {
+            if (!windParticles.isEmitting) windParticles.Play();
+        }
+        else if (windParticles.isEmitting)
+        {
+            windParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+        }
     }
 
     void Start()
