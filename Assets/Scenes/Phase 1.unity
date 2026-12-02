@@ -8095,11 +8095,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!4 &506454635 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 200001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-  m_PrefabInstance: {fileID: 1111050095}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &512132559
 GameObject:
   m_ObjectHideFlags: 0
@@ -14120,6 +14115,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 810100007, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_FontData.m_Font
+      value: 
+      objectReference: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
     - target: {fileID: 2782141003120653923, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
       propertyPath: m_SortingOrder
       value: 1
@@ -15180,6 +15179,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 810100007, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_FontData.m_Font
+      value: 
+      objectReference: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
     - target: {fileID: 8084444414920732398, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
       propertyPath: m_Name
       value: Campfire 03 Wind Ravine - press E
@@ -16944,6 +16947,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 810100007, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_FontData.m_Font
+      value: 
+      objectReference: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
     - target: {fileID: 8084444414920732398, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
       propertyPath: m_Name
       value: Campfire 06 Highway - route complete - press E
@@ -18845,7 +18852,6 @@ Transform:
   - {fileID: 840100725}
   - {fileID: 265703932}
   - {fileID: 840100729}
-  - {fileID: 506454635}
   - {fileID: 840100731}
   - {fileID: 840100733}
   - {fileID: 840100737}
@@ -55646,83 +55652,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!1001 &1111050095
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 840000002}
-    m_Modifications:
-    - target: {fileID: 100001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-      propertyPath: m_Name
-      value: TileGround16 (1)
-      objectReference: {fileID: 0}
-    - target: {fileID: 200001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 1.0429411
-      objectReference: {fileID: 0}
-    - target: {fileID: 200001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 1.2499933
-      objectReference: {fileID: 0}
-    - target: {fileID: 200001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 200001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 88.17881
-      objectReference: {fileID: 0}
-    - target: {fileID: 200001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 12.274996
-      objectReference: {fileID: 0}
-    - target: {fileID: 200001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 200001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 200001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 200001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 200001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 200001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 200001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 200001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 300001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-      propertyPath: m_Sprite
-      value: 
-      objectReference: {fileID: 1526828268, guid: 5fe5454ec8605de43809133b020d1b69, type: 3}
-    - target: {fileID: 300001, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
-      propertyPath: m_SortingOrder
-      value: 1
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 8a1bb2f61b8a4ca7adc5412170303e60, type: 3}
 --- !u!1001 &1116848131
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -64048,7 +63977,7 @@ Transform:
   m_GameObject: {fileID: 1654668613}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 94.82, y: 9.94, z: 0}
+  m_LocalPosition: {x: 85.7262, y: 10.565125, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -66885,6 +66814,98 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 810100002, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100002, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100002, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100002, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100002, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100002, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100002, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 260
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100002, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 60
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100002, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.006
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100002, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.006
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100002, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.006
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100002, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100002, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100002, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100002, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100002, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100003, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_RenderMode
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100004, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100007, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_Text
+      value: Press E to set Respawn Point
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100007, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_Color.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100007, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_Color.g
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100007, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_Color.r
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 810100007, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_FontData.m_Font
+      value: 
+      objectReference: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
     - target: {fileID: 8084444414920732398, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
       propertyPath: m_Name
       value: Campfire 03 Wind Ravine - press E (3)
@@ -67977,6 +67998,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 810100007, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
+      propertyPath: m_FontData.m_Font
+      value: 
+      objectReference: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
     - target: {fileID: 8084444414920732398, guid: 1c46020faabaca848ae179a9b0a9c3d4, type: 3}
       propertyPath: m_Name
       value: Campfire 03 Wind Ravine - press E (2)
