@@ -18,6 +18,11 @@ public class Phase1CameraFollow : MonoBehaviour
     [SerializeField, Range(0.55f, 0.95f)]
     float lookDownPlayerScreenHeight = 0.85f;
 
+    [Header("Vertical Look Toggle")]
+    [Tooltip("Uncheck in Phase 3-2 so holding W/S for directional melee and pogo does not shift the camera.")]
+    [SerializeField]
+    bool allowVerticalLook = true;
+
     [Header("Transition")]
     [Tooltip("Seconds from normal view to either look direction. " +
              "Up to down takes twice this duration.")]
@@ -35,6 +40,9 @@ public class Phase1CameraFollow : MonoBehaviour
     float zoomDuration;
     float zoomElapsed;
     bool isZooming;
+    float shakeIntensity;
+    float shakeTimer;
+    float shakeDuration;
 
     void Awake()
     {
@@ -69,6 +77,29 @@ public class Phase1CameraFollow : MonoBehaviour
         SetOrthographicSize(defaultOrthographicSize, duration);
     }
 
+    public void SetAllowVerticalLook(bool allow)
+    {
+        allowVerticalLook = allow;
+        if (!allowVerticalLook)
+            lookBlend = 0f;
+    }
+
+    public void Shake(float intensity, float duration = 0.15f)
+    {
+        if (!GameSettings.ScreenShakeEnabled)
+            return;
+
+        if (intensity <= 0f || duration <= 0f)
+            return;
+
+        if (intensity >= shakeIntensity || shakeTimer <= 0f)
+        {
+            shakeIntensity = intensity;
+            shakeDuration = duration;
+            shakeTimer = duration;
+        }
+    }
+
     void Start()
     {
         if (player == null)
@@ -91,17 +122,18 @@ public class Phase1CameraFollow : MonoBehaviour
                 isZooming = false;
         }
 
-        Keyboard keyboard = Keyboard.current;
-
-        bool lookingUp = keyboard != null && keyboard.wKey.isPressed;
-        bool lookingDown = keyboard != null && keyboard.sKey.isPressed;
-
         float targetBlend = 0f;
+        if (allowVerticalLook)
+        {
+            Keyboard keyboard = Keyboard.current;
+            bool lookingUp = keyboard != null && keyboard.wKey.isPressed;
+            bool lookingDown = keyboard != null && keyboard.sKey.isPressed;
 
-        if (lookingUp && !lookingDown)
-            targetBlend = 1f;
-        else if (lookingDown && !lookingUp)
-            targetBlend = -1f;
+            if (lookingUp && !lookingDown)
+                targetBlend = 1f;
+            else if (lookingDown && !lookingUp)
+                targetBlend = -1f;
+        }
 
         if (transitionDuration <= 0f)
         {
@@ -152,9 +184,21 @@ public class Phase1CameraFollow : MonoBehaviour
             easedBlend
         );
 
+        Vector3 shakeOffset = Vector3.zero;
+        if (shakeTimer > 0f)
+        {
+            shakeTimer = Mathf.Max(0f, shakeTimer - Time.unscaledDeltaTime);
+            float ratio = shakeDuration > 0f ? shakeTimer / shakeDuration : 0f;
+            float currentMag = shakeIntensity * ratio;
+            shakeOffset = new Vector3(
+                UnityEngine.Random.Range(-currentMag, currentMag),
+                UnityEngine.Random.Range(-currentMag, currentMag),
+                0f);
+        }
+
         transform.position = new Vector3(
-            center.x,
-            center.y + verticalOffset,
+            center.x + shakeOffset.x,
+            center.y + verticalOffset + shakeOffset.y,
             transform.position.z
         );
     }

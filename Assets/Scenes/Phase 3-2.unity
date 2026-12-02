@@ -119,6 +119,61 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &6887795
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6887797}
+  - component: {fileID: 6887796}
+  m_Layer: 0
+  m_Name: Phase3BossHUD
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &6887796
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6887795}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f25da8dd51df2b8438359cbdd5b4bfc8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Phase3BossHUD
+  boss: {fileID: 0}
+  playerHealth: {fileID: 0}
+  playerCombat: {fileID: 0}
+  playerController: {fileID: 0}
+  fullHeartSpriteOverride: {fileID: 21300000, guid: 41415ffea3d739540b619ed1a4b0f44e, type: 3}
+  emptyHeartSpriteOverride: {fileID: 21300000, guid: 663b21ac5011b6f43b8d0477e6c0d458, type: 3}
+  menuClickPopClip: {fileID: 8300000, guid: 45a482ad7cae42e41bbfcf8a60e294ad, type: 3}
+  menuHoverPopClip: {fileID: 8300000, guid: c63e50a288d914a4e89d92f2321e6ac3, type: 3}
+  gtaDeathBannerClip: {fileID: 0}
+  mainMenuSceneName: MainMenu
+  controlsHintFadeDelay: 7
+--- !u!4 &6887797
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6887795}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &307086365
 GameObject:
   m_ObjectHideFlags: 0
@@ -526,6 +581,7 @@ MonoBehaviour:
   heightAbovePlayer: 1.5
   lookUpPlayerScreenHeight: 0.15
   lookDownPlayerScreenHeight: 0.85
+  allowVerticalLook: 0
   transitionDuration: 0.4
 --- !u!1 &896794815
 GameObject:
@@ -1053,6 +1109,7 @@ GameObject:
   - component: {fileID: 1385299298}
   - component: {fileID: 1385299297}
   - component: {fileID: 1385299302}
+  - component: {fileID: 1385299303}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -1145,17 +1202,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f583c9b4bc536c242b8a50f76050b585, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  maxSpeed: 12
-  acceleration: 32
-  deceleration: 24
+  movementScale: 9.87
+  moveSpeedMultiplier: 1
+  maxSpeed: 2
+  acceleration: 10
+  deceleration: 12
   runFrameRate: 12
   idleFrameRate: 6
   jumpFrameRate: 12
   hurtFrameRate: 8
-  jumpHeight: 4.5
-  gravity: 24
-  dashSpeed: 21
-  dashAcceleration: 40
+  attackFrameRate: 18
+  jumpHeight: 0.45
+  gravity: 15
+  dashSpeed: 4
+  dashAcceleration: 16
   idleFrames:
   - {fileID: 8212814697626224067, guid: 6ad1afc60c9997e4693ce57825181d3e, type: 3}
   - {fileID: 9101964261480447885, guid: 6ad1afc60c9997e4693ce57825181d3e, type: 3}
@@ -1182,6 +1242,12 @@ MonoBehaviour:
   - {fileID: -2680301543122233445, guid: 7f2a51c245d76e0438b5fc01ca3d4668, type: 3}
   - {fileID: 5869557588718339180, guid: 7f2a51c245d76e0438b5fc01ca3d4668, type: 3}
   - {fileID: 5998216281440329753, guid: 7f2a51c245d76e0438b5fc01ca3d4668, type: 3}
+  attackFrames:
+  - {fileID: -7163369904114767755, guid: 91d7cb3b7e514234b9f2233e90ba521f, type: 3}
+  - {fileID: 8031115725154491009, guid: 91d7cb3b7e514234b9f2233e90ba521f, type: 3}
+  - {fileID: 1781681019467425889, guid: 91d7cb3b7e514234b9f2233e90ba521f, type: 3}
+  - {fileID: -2014175544865569861, guid: 91d7cb3b7e514234b9f2233e90ba521f, type: 3}
+  hurtSound: {fileID: 0}
 --- !u!212 &1385299300
 SpriteRenderer:
   serializedVersion: 2
@@ -1275,16 +1341,73 @@ MonoBehaviour:
   meleeRadius: 1.5
   meleeVertOffset: {x: 0, y: 0.1}
   aimMeleeToMouse: 0
+  pogoBounceMultiplier: 0.92
+  allowUpSlashSingleJumpRefresh: 1
+  meleeHitstopSeconds: 0.035
+  meleeShakeIntensity: 0.18
+  slashSpriteOverride: {fileID: 0}
+  slashAnimationFrames:
+  - {fileID: 21300000, guid: 2a9ffa82a4a032f45babff7eca64418c, type: 3}
+  - {fileID: 21300000, guid: aa95248f02a00c348a90679d25b9125e, type: 3}
+  - {fileID: 21300000, guid: 41c47e05ac6f7934e9a35abb47271c01, type: 3}
+  - {fileID: 21300000, guid: 61b235b32b7586a4c852bc0de54c82db, type: 3}
+  - {fileID: 21300000, guid: 9274e4914e7348f428e28e6ba3452d40, type: 3}
+  - {fileID: 21300000, guid: ba1d6418e59f94743b8aa01ca16f1a50, type: 3}
+  - {fileID: 21300000, guid: 8a4061bab3a44614db74bc85f1b4d843, type: 3}
+  - {fileID: 21300000, guid: a3886cdd1ff18214d8ef507e9a3d7bac, type: 3}
+  slashFrameRate: 48
   meleeAttackColor: {r: 0.55, g: 0.92, b: 1, a: 0.9}
   bulletPrefab: {fileID: 0}
   firePoint: {fileID: 0}
+  maxAmmo: 24
+  debugStartingAmmo: 18
   bulletDamage: 5
   bulletSpeed: 28
+  bulletAcceleration: 110
+  bulletMaxSpeed: 74
   firingCooldown: 0.2
   bulletLifetime: 2.5
   muzzleOffset: 0.8
+  bulletSpriteOverride: {fileID: 21300000, guid: 49f3eac82f428c44da4eff9d018e7cf8, type: 3}
   fallbackBulletScale: {x: 0.55, y: 0.22}
   fallbackBulletColor: {r: 1, g: 0.85, b: 0.2, a: 1}
+  laserDamage: 12
+  laserSpeed: 82
+  laserCooldown: 0.11
+  laserColor: {r: 0.18, g: 0.96, b: 1, a: 1}
+  alienAbilityKey: 31
+  maxAlienCharge: 100
+  chargePerMeleeHit: 18
+  chargePerPogoHit: 25
+  alienAbilityCooldown: 4
+  autoTriggerOnFullChargePogo: 1
+  alienSummonBeamColor: {r: 0.2, g: 1, b: 0.88, a: 0.85}
+--- !u!114 &1385299303
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1385299296}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61deeb4ebbaad424a82b7cc32372d3f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
+  debugStartingHearts: 3
+  retryDefaultAmmo: 18
+  defaultMaxAmmo: 24
+  invulnerabilityDuration: 1.5
+  flickerInterval: 0.08
+  flickerMinAlpha: 0.25
+  knockbackHorizontalSpeed: 12
+  knockbackUpwardSpeed: 8
+  knockbackControlLock: 0.2
+  damageCameraShake: 0.28
+  damageShakeDuration: 0.16
+  safePitRespawnPoint: {fileID: 0}
+  pitRespawnYOffset: 1.5
+  hurtClip: {fileID: 0}
 --- !u!1 &1406107343
 GameObject:
   m_ObjectHideFlags: 0
@@ -1486,6 +1609,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2234057080b2b6d4ab81f3df3a28cd26, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::collision_kill
+  isPitFallHazard: 1
 --- !u!61 &1602066246
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -1622,6 +1746,8 @@ GameObject:
   - component: {fileID: 1639826959}
   - component: {fileID: 1639826958}
   - component: {fileID: 1639826961}
+  - component: {fileID: 1639826963}
+  - component: {fileID: 1639826962}
   m_Layer: 6
   m_Name: ElonMusk
   m_TagString: Untagged
@@ -1730,12 +1856,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e6dec6f99ec5db14e9bb834ba17c9c75, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ElonMuskController
+  bossDisplayName: "ELON MUSK \u2014 SPACEY CEO"
   currentStage: 1
-  maxHealth: 100
-  currentHealth: 100
-  carToRocketDamageThreshold: 40
+  maxHealth: 220
+  currentHealth: 220
+  carToRocketHealthPercent: 0.55
+  lowHpSmokeThresholdPercent: 0.3
   player: {fileID: 1385299301}
-  carMaxSpeed: 8
+  repeatWeightMultiplier: 0.25
+  maxConsecutiveSameAbility: 2
+  starvationBoostPerSkip: 0.2
+  elevatedPlayerRockBonus: 25
+  groundedPlayerChargeBonus: 15
+  lowAmmoSummonBonus: 25
+  elevatedPlayerYThreshold: 1.8
+  carRockBarrageWeight: 40
+  carChargeWeight: 40
+  carDroneSpawnWeight: 20
+  carMaxSpeed: 13
   carAcceleration: 10
   carDeceleration: 14
   stopDistance: 2.5
@@ -1743,8 +1881,40 @@ MonoBehaviour:
   carGravityScale: 1
   carTopSpeedTiltAngle: -8
   rotationSmoothSpeed: 180
+  carMinArenaX: -11.5
+  carMaxArenaX: 27.5
+  carNeutralMinTime: 0.65
+  carNeutralMaxTime: 1.05
+  rockPrefab: {fileID: 6382368038224870635, guid: 2706e3048d0c5e14288aea6e51f813cf, type: 3}
+  firePoint: {fileID: 0}
+  rockSpawnOffset: {x: 0.5, y: 0.85}
+  rockBurstMinCount: 3
+  rockBurstMaxCount: 4
+  rockLockTelegraphSeconds: 0.35
+  rockBetweenShotsDelay: 0.22
+  rockBarrageRecovery: 0.85
+  rockArcHeight: 3.5
+  rockSpinSpeed: 360
+  customReticleSprite: {fileID: 21300000, guid: cde494d680f6bfb458cedae541cf45ab, type: 3}
+  carChargeSpeed: 34
+  carChargeTelegraphSeconds: 0.52
+  carChargeMaxDuration: 1.35
+  carChargeRecovery: 1
+  hunterDronePrefab: {fileID: 0}
+  maxActiveDrones: 3
+  droneSpawnTelegraphSeconds: 0.5
+  droneSpawnRecovery: 0.7
+  droneSpawnOffset: {x: 2.2, y: -0.5}
+  droneLaserSpeed: 5.5
+  droneLaserFireInterval: 2
+  droneLasersBlockedByPlatforms: 0
+  staggerTransformDuration: 2
+  clearStage1DronesOnTransform: 1
+  rocketShowerWeight: 35
+  rocketChargeWeight: 45
+  rocketGoonDropWeight: 20
   rocketHoverHeight: 4.5
-  rocketFlySpeed: 6
+  rocketFlySpeed: 11
   rocketAcceleration: 10
   rocketMinArenaX: -15
   rocketMaxArenaX: 26
@@ -1756,49 +1926,207 @@ MonoBehaviour:
   rocketBobAmplitude: 0.7
   rocketBobFrequency: 1.8
   rocketMaxTiltAngle: 8
-  firePoint: {fileID: 0}
-  rockThrowCooldown: 2.5
-  minionSpawnCooldown: 6
-  rocketShootCooldown: 1.5
-  droneSendCooldown: 5
-  rockPrefab: {fileID: 6382368038224870635, guid: 2706e3048d0c5e14288aea6e51f813cf, type: 3}
-  rockSpawnOffset: {x: 0.5, y: 0.85}
-  rockArcHeight: 3.5
-  rockSpinSpeed: 360
-  minionPrefab: {fileID: 2962432275929583135, guid: 758929ed8b522ff489e1d739718c56f7, type: 3}
-  minionsPerWave: 2
-  maxActiveMinions: 4
-  minionSpawnPoints: []
-  minionSpawnOffsetX: 3.5
-  minionSpawnHeight: 1.5
-  minionMinArenaX: -17
-  minionMaxArenaX: 28
-  clearMinionsOnStageChange: 0
+  rocketNeutralMinTime: 0.85
+  rocketNeutralMaxTime: 1.35
   rocketVisualScale: {x: 1.85, y: 1.85, z: 1}
   rocketColliderSize: {x: 1.6, y: 3.5}
   rocketColliderOffset: {x: 0, y: 0}
+  rocketRotatingHitbox: {fileID: 0}
   bossBoundaryLayerName: BossBoundary
   rocketProjectilePrefab: {fileID: 0}
   rocketProjectileSpeed: 14
   missileCountPerShower: 9
   missileStepDelay: 0.16
+  showerTelegraphSeconds: 0.65
+  showerRecovery: 0.85
   missileSpawnY: 14
   missileStartX: -15.5
   missileEndX: 27
   fallbackMissileScale: {x: 1.35, y: 0.45, z: 1}
-  hunterDronePrefab: {fileID: 0}
-  dronesPerWave: 1
-  maxActiveDrones: 3
-  droneSpawnOffset: {x: 2.2, y: -0.5}
-  droneLaserSpeed: 5.5
-  droneLaserFireInterval: 2
-  droneLasersBlockedByPlatforms: 0
+  rocketChargeTrackSeconds: 0.35
+  rocketChargeLockSeconds: 0.25
+  rocketSwoopDuration: 1.15
+  rocketChargeRecovery: 0.75
+  rocketSwoopMinY: -0.8
+  minionPrefab: {fileID: 2962432275929583135, guid: 758929ed8b522ff489e1d739718c56f7, type: 3}
+  maxActiveMinions: 4
+  goonDropTelegraphSeconds: 0.4
+  goonDropRecovery: 0.65
+  goonSafeDropMinX: -10.5
+  goonSafeDropMaxX: 26
   cameraFollow: {fileID: 0}
   rocketCameraSize: 13.5
   cameraZoomDuration: 1.2
   animator: {fileID: 0}
   spriteRenderer: {fileID: 0}
   visualTransform: {fileID: 0}
+  emptyRocketSprite: {fileID: 21300000, guid: 4a9e7430e5058c64c91c2a3182032bc5, type: 3}
+  detachedFaceSprite: {fileID: 21300000, guid: 1bf7c11d1e50c194d80df6773f194115, type: 3}
+  escapeLandingPosition: {x: 8.5, y: 3}
+  explosionFrames:
+  - {fileID: 21300000, guid: cfa907fa3263f54489f82888b1be3e45, type: 3}
+  - {fileID: 21300000, guid: d414ec3ede70b4d4eaf2019aacfa10fb, type: 3}
+  - {fileID: 21300000, guid: 9e7ccc0a8cbe2bf41ad4b409e4ff362e, type: 3}
+  - {fileID: 21300000, guid: 7b76d0bcca09e0c42b9a7aea888c784a, type: 3}
+  - {fileID: 21300000, guid: ff42c25ab8aaeb24c8613c1dbcef7548, type: 3}
+  - {fileID: 21300000, guid: df51d8888bc01dc4ca9abf9b3d9e28eb, type: 3}
+  - {fileID: 21300000, guid: bd61a291e585c784eb57676bd9dd0a66, type: 3}
+  - {fileID: 21300000, guid: e0863f26d05a1454a8d9c36ee0c0de07, type: 3}
+  - {fileID: 21300000, guid: f4cb57d66f5279049bf55b0137d05fbc, type: 3}
+  - {fileID: 21300000, guid: 21f586f05b2da2c498e02efb8f597f4d, type: 3}
+  - {fileID: 21300000, guid: a1f6081ef884e804ba0d618d8a52b5d5, type: 3}
+  - {fileID: 21300000, guid: 8fc52775e0b6f5f43b2e96139c1cd889, type: 3}
+  missileSpriteOverride: {fileID: 21300000, guid: e6b7abb2832877f4ca632f65a5ffb670, type: 3}
+  droneFlyFrames:
+  - {fileID: 21300000, guid: dd1aa1f5fdb35584c982ebecbdc04e04, type: 3}
+  - {fileID: 21300000, guid: eb9381a30bc821849a6013687820d1fa, type: 3}
+  - {fileID: 21300000, guid: f8199035bcf4674488a59efacb6bee1e, type: 3}
+  - {fileID: 21300000, guid: 09d491a12720ca1409db838fe322f3f1, type: 3}
+  - {fileID: 21300000, guid: 6992751a8d512de49a57c8be26fefa10, type: 3}
+  droneAttackFrames:
+  - {fileID: 21300000, guid: a1d41270947d6de4ca64ff6dc8835309, type: 3}
+  - {fileID: 21300000, guid: 104e21521d8278b4d915912797fd44f9, type: 3}
+  - {fileID: 21300000, guid: 2a5c6c9b7e276dc4088b9db90203f7ff, type: 3}
+  - {fileID: 21300000, guid: 3058dbff625a22a4392de54dcf2c447f, type: 3}
+  - {fileID: 21300000, guid: 2a53c18bb04902b41bd6cc96eec5b54a, type: 3}
+  - {fileID: 21300000, guid: 01748ce493162a442ac07ebafc1fe935, type: 3}
+  - {fileID: 21300000, guid: b456ef0e11d7c2148a4b643fe49e3162, type: 3}
+  - {fileID: 21300000, guid: 8a8415e4414a3e149a5cd698ff835cc3, type: 3}
+  droneDeathFrames:
+  - {fileID: 21300000, guid: 5825be7a58743c84ca4771c684a70bb2, type: 3}
+  - {fileID: 21300000, guid: 07d11ec31fa21a14bb18ba3f1fd55319, type: 3}
+  - {fileID: 21300000, guid: e81bc2b40c9952a4b905edcc3b5de5ac, type: 3}
+  - {fileID: 21300000, guid: 91f237229bcc46b41992020c185f4da3, type: 3}
+  - {fileID: 21300000, guid: 33e6b65675e6c6541999d3ef24bd51a7, type: 3}
+  - {fileID: 21300000, guid: 87a2610295d1dd047b7ea562043e11da, type: 3}
+  - {fileID: 21300000, guid: f66afeb3f9c099f44bcb42f4a9031de7, type: 3}
+  - {fileID: 21300000, guid: 8ff0115dc5c508b4cb4aedca419b7ae3, type: 3}
+  - {fileID: 21300000, guid: 2cf8749097ef61f4d879ed73b31458df, type: 3}
+  - {fileID: 21300000, guid: 3c1b6d861c93a884a8788ed0bd895172, type: 3}
+  - {fileID: 21300000, guid: 2f35c748934c725479e148d505232a97, type: 3}
+  - {fileID: 21300000, guid: 4b66c257e1ded6842a5101aeea394287, type: 3}
+--- !u!114 &1639826962
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1639826957}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e961bf97f3198e44951374386e48277, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LootDropper
+  ammoWeight: 40
+  healthWeight: 25
+  nothingWeight: 35
+  laserBlasterWeight: 0
+  lowAmmoThresholdRatio: 0.25
+  lowAmmoWeightMultiplier: 2.5
+  redirectHealthWhenFullHp: 1
+  ammoPickupPrefab: {fileID: 0}
+  healthPickupPrefab: {fileID: 0}
+  laserPickupPrefab: {fileID: 0}
+  ammoSpriteOverride: {fileID: 21300000, guid: 5ab1e6666895da644ba72c8dc4e06deb, type: 3}
+  healthSpriteOverride: {fileID: 21300000, guid: 9badf685adee56d4d9538b74339b8579, type: 3}
+  laserSpriteOverride: {fileID: 0}
+--- !u!114 &1639826963
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1639826957}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbf8582a4da525142b55a2b563228998, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitFeedback2D
+  materialType: 1
+  flashDuration: 0.065
+  targetRenderer: {fileID: 0}
+  sparkOrDropCount: 10
+  metalScrapCount: 4
+  particleSpeed: 9
+--- !u!1 &1763611851
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1763611854}
+  - component: {fileID: 1763611853}
+  - component: {fileID: 1763611852}
+  m_Layer: 0
+  m_Name: EventSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1763611852
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1763611851}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01614664b831546d2ae94a42149d80ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.UI.InputSystemUIInputModule
+  m_SendPointerHoverToParent: 1
+  m_MoveRepeatDelay: 0.5
+  m_MoveRepeatRate: 0.1
+  m_XRTrackingOrigin: {fileID: 0}
+  m_ActionsAsset: {fileID: -944628639613478452, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_PointAction: {fileID: -1654692200621890270, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_MoveAction: {fileID: -8784545083839296357, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_SubmitAction: {fileID: 392368643174621059, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_CancelAction: {fileID: 7727032971491509709, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_LeftClickAction: {fileID: 3001919216989983466, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_MiddleClickAction: {fileID: -2185481485913320682, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_RightClickAction: {fileID: -4090225696740746782, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_ScrollWheelAction: {fileID: 6240969308177333660, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_TrackedDevicePositionAction: {fileID: 6564999863303420839, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_TrackedDeviceOrientationAction: {fileID: 7970375526676320489, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_DeselectOnBackgroundClick: 1
+  m_PointerBehavior: 0
+  m_CursorLockBehavior: 0
+  m_ScrollDeltaPerTick: 6
+--- !u!114 &1763611853
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1763611851}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76c392e42b5098c458856cdf6ecaaaa1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.EventSystems.EventSystem
+  m_FirstSelected: {fileID: 0}
+  m_sendNavigationEvents: 1
+  m_DragThreshold: 10
+--- !u!4 &1763611854
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1763611851}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1813130866
 GameObject:
   m_ObjectHideFlags: 0
@@ -2275,3 +2603,5 @@ SceneRoots:
   - {fileID: 565808793}
   - {fileID: 2060520291}
   - {fileID: 1385299301}
+  - {fileID: 6887797}
+  - {fileID: 1763611854}

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D))]
-public class ElonRockProjectile : MonoBehaviour
+public class ElonRockProjectile : MonoBehaviour, IPogoable
 {
     [SerializeField] float maxLifetime = 5f;
     [SerializeField] string bossBoundaryLayerName = "BossBoundary";
@@ -16,7 +16,7 @@ public class ElonRockProjectile : MonoBehaviour
         rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
         CircleCollider2D col = GetComponent<CircleCollider2D>();
-        col.isTrigger = true; // Dont let the rock collide with ElonMah and Minions
+        col.isTrigger = true; // Don't collide with Elon or Minions
 
         bossBoundaryLayer = LayerMask.NameToLayer(bossBoundaryLayerName);
     }
@@ -30,7 +30,6 @@ public class ElonRockProjectile : MonoBehaviour
         if (g < 0.01f)
             g = 9.81f;
 
-        // Create upward arc for rock
         float maxY = Mathf.Max(startPos.y, targetPos.y) + Mathf.Max(0.5f, extraArcHeight);
         float vy = Mathf.Sqrt(2f * g * Mathf.Max(0.1f, maxY - startPos.y));
 
@@ -46,11 +45,26 @@ public class ElonRockProjectile : MonoBehaviour
         Destroy(gameObject, maxLifetime);
     }
 
+    public void OnPogoed(Vector2 hitPoint)
+    {
+        // High-skill move: pogoing a mid-air rock shatters it with debris sparks!
+        HitFeedback2D fb = GetComponent<HitFeedback2D>();
+        if (fb == null)
+        {
+            fb = gameObject.AddComponent<HitFeedback2D>();
+            fb.Configure(HitMaterialType.Metallic);
+        }
+        fb.PlayHit(hitPoint, Vector2.down, isDeathBurst: false);
+        Destroy(gameObject);
+    }
+
     void OnTriggerEnter2D(Collider2D other)
     {
         if (other.GetComponentInParent<ElonMuskController>() != null ||
             other.GetComponentInParent<BossMinion>() != null ||
+            other.GetComponentInParent<ElonHunterDrone>() != null ||
             other.GetComponentInParent<ElonRockProjectile>() != null ||
+            other.GetComponentInParent<LootPickup>() != null ||
             other.GetComponentInParent<CampfireCheckpoint>() != null)
             return;
 
@@ -60,16 +74,15 @@ public class ElonRockProjectile : MonoBehaviour
         Phase1Controller player = other.GetComponentInParent<Phase1Controller>();
         if (player != null)
         {
-            player.Hit();
+            player.Hit(transform.position, false);
             Destroy(gameObject);
             return;
         }
 
-        // Ignore non-solid triggers 
         if (other.isTrigger)
             return;
 
-        // Let rocks pass through one-way platforms from down to up movements like players, and destroy when falling on platforms
+        // Let rocks rise through one-way platforms, then shatter when falling onto them.
         if (other.GetComponent<PlatformEffector2D>() != null && rb.linearVelocity.y > 0f)
             return;
 
