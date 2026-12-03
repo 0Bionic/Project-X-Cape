@@ -15,10 +15,18 @@ using UnityEngine;
 // Seeing the player uses LineOfSight (distance + view cone + raycast).
 // Moving uses PathFollower (A* path + animations).
 // The view cone is shown in the game by TorchLight (yellow normally, red while chasing).
+//
+// Officers can't shoot back: their only way to stop the player is catching them.
+// Officers have health: Glorb's bullets (Phase2Bullet) call TakeDamage, and at 0 health the officer dies.
 [RequireComponent(typeof(PathFollower))]
 public class NiceOfficer : MonoBehaviour
 {
     enum State { Patrol, Chase, Search, Catch }
+
+    [Header("Health")]
+    [SerializeField, Min(1)] int maxHealth = 3;
+    [Tooltip("How high above the officer's centre the health bar floats.")]
+    [SerializeField] float healthBarHeight = 0.25f;
 
     [Header("Vision")]
     [SerializeField, Min(0.1f)] float viewDistance = 3f;
@@ -49,6 +57,8 @@ public class NiceOfficer : MonoBehaviour
     Animator animator;
     TopDownController player;
     TorchLight torch;
+    HealthBar healthBar;
+    int health;
 
     Vector2 guardPost;              // where we spawned
     int patrolIndex;
@@ -68,7 +78,33 @@ public class NiceOfficer : MonoBehaviour
         player = FindAnyObjectByType<TopDownController>();
         guardPost = transform.position;
         CreateTorchLight();
+
+        health = maxHealth;
+        healthBar = HealthBar.Create(transform, healthBarHeight);
+        healthBar.SetFraction(1f);
+
         ChangeState(State.Patrol);
+    }
+
+    // Called by Glorb's bullets (Phase2Bullet).
+    public void TakeDamage(int amount)
+    {
+        if (health <= 0)
+            return; // already dead
+
+        health -= amount;
+        healthBar.SetFraction(health / (float)maxHealth); // (float) so 2/3 gives 0.67 and not 0
+
+        if (health <= 0)
+            Die();
+        else
+            Phase2Audio.PlaySound("Hit", 0.7f);
+    }
+
+    void Die()
+    {
+        Phase2Audio.PlaySound("OfficerDown");
+        Destroy(gameObject); // also removes the torch light and health bar, because they are our children
     }
 
     // Makes a child object that draws our view cone in the game, like a torch.

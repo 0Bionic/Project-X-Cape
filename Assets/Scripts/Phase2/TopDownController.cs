@@ -13,6 +13,12 @@ public class TopDownController : MonoBehaviour
     [Tooltip("Seconds between two footstep sounds while walking.")]
     [SerializeField, Min(0.05f)] float footstepInterval = 0.35f;
 
+    [Header("Shooting")]
+    [SerializeField, Min(0.1f)] float bulletSpeed = 6f;
+    [SerializeField, Min(1)] int bulletDamage = 1;
+    [Tooltip("Seconds to wait between two shots.")]
+    [SerializeField, Min(0f)] float fireCooldown = 0.3f;
+
     Rigidbody2D body;
     SpriteRenderer spriteRenderer;
     Animator animator;
@@ -20,6 +26,7 @@ public class TopDownController : MonoBehaviour
     bool dead;
     bool sprinting;
     float footstepTimer;
+    float nextFireTime;
 
     void Awake()
     {
@@ -39,6 +46,9 @@ public class TopDownController : MonoBehaviour
 
     void Start()
     {
+        // Phase 1 (and the main menu) play their music on an object that survives scene changes,
+        // so it would keep playing here. Stop it, then start Phase 2's own music.
+        SceneMusicPlayer.StopMusic();
         Phase2Audio.PlayMusic("Music");
     }
 
@@ -60,6 +70,31 @@ public class TopDownController : MonoBehaviour
             animator.SetFloat("Speed", moveInput.magnitude);
 
         PlayFootsteps();
+
+        // Left mouse button = shoot, but not faster than once every 'fireCooldown' seconds.
+        Mouse mouse = Mouse.current;
+        if (mouse != null && mouse.leftButton.isPressed && Time.time >= nextFireTime)
+        {
+            nextFireTime = Time.time + fireCooldown;
+            Shoot(mouse.position.ReadValue());
+        }
+    }
+
+    // Fires a bullet from Glorb towards the mouse pointer.
+    void Shoot(Vector2 mouseScreenPosition)
+    {
+        Camera cam = Camera.main;
+        if (cam == null)
+            return;
+
+        // The mouse position is in screen pixels; turn it into a position in the game world.
+        Vector2 mouseWorldPosition = cam.ScreenToWorldPoint(mouseScreenPosition);
+        Vector2 direction = mouseWorldPosition - body.position;
+        if (direction.sqrMagnitude < 0.0001f)
+            return; // clicked exactly on Glorb, no direction to shoot in
+
+        Phase2Bullet.Fire(body.position, direction, bulletSpeed, bulletDamage);
+        Phase2Audio.PlaySound("Shoot", 0.6f);
     }
 
     // While the player is moving, play a footstep sound every 'footstepInterval' seconds.

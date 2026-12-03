@@ -3,6 +3,7 @@ using UnityEngine.SceneManagement;
 
 // Moves the game on to the next scene when the player touches this object.
 // In Phase 1 it sits on the "Outer death shield": walking into it takes the player to Phase 2.
+// In Phase 2 it sits on the "SpaceY-Teleport": walking into it takes Glorb to Phase 3-2.
 //
 // How to use: put it on any object that has a Collider2D with "Is Trigger" ticked,
 // and type the name of the scene to load in the Inspector.
@@ -22,8 +23,10 @@ public class PhaseTransition : MonoBehaviour
         if (isLoading)
             return;
 
-        // Only the player should trigger the switch, not enemies or falling objects.
-        bool isPlayer = other.GetComponentInParent<Phase1Controller>() != null;
+        // Only the player should trigger the switch, not enemies, bullets or falling objects.
+        // The player is a Phase1Controller in Phase 1 and a TopDownController in Phase 2.
+        bool isPlayer = other.GetComponentInParent<Phase1Controller>() != null
+                     || other.GetComponentInParent<TopDownController>() != null;
         if (!isPlayer)
             return;
 
