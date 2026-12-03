@@ -309,9 +309,19 @@ public class Phase1Controller : MonoBehaviour
         return InputBindings.WasPressedThisFrame(GameAction.Jump);
     }
 
-    static bool WasDashPressed()
+    bool WasDashPressed()
     {
-        return InputBindings.WasPressedThisFrame(GameAction.Dash);
+        if (InputBindings.WasPressedThisFrame(GameAction.Dash))
+            return true;
+
+        // This controller is shared with Phase 3; Shift is an extra Phase 1 binding.
+        if (gameObject.scene.name != "Phase 1")
+            return false;
+
+        Keyboard keyboard = Keyboard.current;
+        return keyboard != null &&
+            (keyboard.leftShiftKey.wasPressedThisFrame ||
+             keyboard.rightShiftKey.wasPressedThisFrame);
     }
 
     void UpdateFacing()
