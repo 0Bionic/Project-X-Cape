@@ -45,8 +45,6 @@ public class LootPickup : MonoBehaviour
 
     public static void SetDefaultPickupClip(AudioClip clip) => defaultPickupClip = clip;
 
-    static Sprite cachedAmmoSprite;
-    static Sprite cachedHealthSprite;
     static Sprite cachedLaserSprite;
 
     SpriteRenderer spriteRenderer;
@@ -397,14 +395,14 @@ public class LootPickup : MonoBehaviour
         switch (lootType)
         {
             case LootType.Ammo:
-                spriteRenderer.sprite = ammoSpriteOverride != null ? ammoSpriteOverride : GetPixelAmmoSprite();
-                spriteRenderer.color = Color.white;
+                spriteRenderer.sprite = ammoSpriteOverride != null ? ammoSpriteOverride : ElonMuskController.GetSoftGlowSprite();
+                spriteRenderer.color = ammoSpriteOverride != null ? Color.white : new Color(1f, 0.85f, 0.25f, 1f);
                 if (glowRenderer != null) glowRenderer.color = new Color(1f, 0.8f, 0.2f, 0.35f);
                 break;
 
             case LootType.Health:
-                spriteRenderer.sprite = healthSpriteOverride != null ? healthSpriteOverride : GetPixelMedkitSprite();
-                spriteRenderer.color = Color.white;
+                spriteRenderer.sprite = healthSpriteOverride != null ? healthSpriteOverride : ElonMuskController.GetSoftGlowSprite();
+                spriteRenderer.color = healthSpriteOverride != null ? Color.white : new Color(0.25f, 1f, 0.45f, 1f);
                 if (glowRenderer != null) glowRenderer.color = new Color(0.25f, 1f, 0.45f, 0.35f);
                 break;
 
@@ -414,79 +412,6 @@ public class LootPickup : MonoBehaviour
                 if (glowRenderer != null) glowRenderer.color = new Color(0.2f, 0.9f, 1f, 0.45f);
                 break;
         }
-    }
-
-    static Sprite GetPixelAmmoSprite()
-    {
-        if (cachedAmmoSprite != null)
-            return cachedAmmoSprite;
-
-        string[] rows =
-        {
-            "................",
-            "..OOOOOOOOOOOO..",
-            ".OYYYYYYYYYYYYO.",
-            ".OYBBBBBBBBBBYO.",
-            ".OYYYYYYYYYYYYO.",
-            ".OBBYYBYYBYYBBO.",
-            ".OBBYYBYYBYYBBO.",
-            ".OBBWWBWWBWWBBO.",
-            ".OBBWWBWWBWWBBO.",
-            ".OBBBBBBBBBBBBO.",
-            ".OYYYYYYYYYYYYO.",
-            ".ODDDDDDDDDDDDO.",
-            "..OOOOOOOOOOOO..",
-            "................",
-            "................",
-            "................"
-        };
-
-        cachedAmmoSprite = BuildPixelSprite(rows, c => c switch
-        {
-            'O' => new Color(0.08f, 0.08f, 0.1f, 1f),
-            'Y' => new Color(0.95f, 0.78f, 0.22f, 1f),
-            'W' => new Color(1f, 0.96f, 0.65f, 1f),
-            'B' => new Color(0.26f, 0.34f, 0.22f, 1f),
-            'D' => new Color(0.18f, 0.22f, 0.16f, 1f),
-            _ => Color.clear
-        });
-        return cachedAmmoSprite;
-    }
-
-    static Sprite GetPixelMedkitSprite()
-    {
-        if (cachedHealthSprite != null)
-            return cachedHealthSprite;
-
-        string[] rows =
-        {
-            ".....OOOOOO.....",
-            "....OSSSSSSO....",
-            "..OOSOOOOOOSOO..",
-            ".OWWWWWWWWWWWWO.",
-            ".OWWWWWWWWWWWWO.",
-            ".OWWWWRRRWWWWWO.",
-            ".OWWWWRRRWWWWWO.",
-            ".OWWRRRRRRRWWWO.",
-            ".OWWRRRRRRRWWWO.",
-            ".OWWWWRRRWWWWWO.",
-            ".OWWWWRRRWWWWWO.",
-            ".OWWWWWWWWWWWWO.",
-            ".OSSSSSSSSSSSSO.",
-            "..OOOOOOOOOOOO..",
-            "................",
-            "................"
-        };
-
-        cachedHealthSprite = BuildPixelSprite(rows, c => c switch
-        {
-            'O' => new Color(0.08f, 0.08f, 0.1f, 1f),
-            'W' => new Color(0.96f, 0.96f, 0.98f, 1f),
-            'S' => new Color(0.75f, 0.78f, 0.84f, 1f),
-            'R' => new Color(0.92f, 0.18f, 0.22f, 1f),
-            _ => Color.clear
-        });
-        return cachedHealthSprite;
     }
 
     static Sprite GetPixelLaserSprite()

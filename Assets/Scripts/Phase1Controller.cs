@@ -37,10 +37,7 @@ public class Phase1Controller : MonoBehaviour
     [SerializeField] Sprite[] jumpFrames;
     [SerializeField] Sprite[] hurtFrames;
     [SerializeField] Sprite[] attackFrames;
-    [Tooltip("Animator-driven Dash Puff VFX prefab (preferred). Falls back to dashPuffFrames if unassigned.")]
     [SerializeField] GameObject dashPuffVfxPrefab;
-    [SerializeField] Sprite[] dashPuffFrames;
-    [SerializeField, Min(1f)] float dashPuffFrameRate = 32f;
 
     static readonly int AnimSpeedHash = Animator.StringToHash("Speed");
     static readonly int AnimGroundedHash = Animator.StringToHash("IsGrounded");
@@ -904,26 +901,7 @@ public class Phase1Controller : MonoBehaviour
             return;
         }
 
-        if (dashPuffFrames != null && dashPuffFrames.Length > 0)
-        {
-            GameObject puff = new GameObject("GlorbDashPuffVFX");
-            puff.transform.position = spawnPos;
-            float angle = Mathf.Atan2(-dashDirection.y, -dashDirection.x) * Mathf.Rad2Deg;
-            puff.transform.rotation = Quaternion.Euler(0f, 0f, angle);
-            puff.transform.localScale = Vector3.one * (0.24f * scale);
-
-            SpriteRenderer sr = puff.AddComponent<SpriteRenderer>();
-            sr.sprite = dashPuffFrames[0];
-            sr.color = new Color(0.75f, 0.96f, 1f, 0.92f);
-            sr.sortingLayerID = spriteRenderer.sortingLayerID;
-            sr.sortingOrder = spriteRenderer.sortingOrder - 1;
-
-            DashPuffAnim anim = puff.AddComponent<DashPuffAnim>();
-            anim.Init(sr, dashPuffFrames, dashPuffFrameRate);
-            return;
-        }
-
-        // Fallback glow puff if no dash prefab or frames are set
+        // Fallback glow puff for Phase 1 when no prefab is assigned
         GameObject ring = new GameObject("GlorbDashGlowPuff");
         ring.transform.position = spawnPos;
         ring.transform.localScale = Vector3.one * (0.35f * scale);
@@ -962,38 +940,6 @@ public class Phase1Controller : MonoBehaviour
             }
             if (elapsed >= duration)
                 Destroy(gameObject);
-        }
-    }
-
-    class DashPuffAnim : MonoBehaviour
-    {
-        SpriteRenderer sr;
-        Sprite[] frames;
-        float fps;
-        float elapsed;
-
-        public void Init(SpriteRenderer renderer, Sprite[] animFrames, float frameRate)
-        {
-            sr = renderer;
-            frames = animFrames;
-            fps = Mathf.Max(1f, frameRate);
-        }
-
-        void Update()
-        {
-            if (sr == null || frames == null || frames.Length == 0)
-            {
-                Destroy(gameObject);
-                return;
-            }
-            elapsed += Time.deltaTime;
-            int idx = Mathf.FloorToInt(elapsed * fps);
-            if (idx >= frames.Length)
-            {
-                Destroy(gameObject);
-                return;
-            }
-            sr.sprite = frames[idx];
         }
     }
 

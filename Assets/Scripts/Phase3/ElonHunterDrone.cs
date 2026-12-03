@@ -27,12 +27,6 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
     [Tooltip("0 = stay alive until defeated (respecting max-2 cap).")]
     [SerializeField, Min(0f)] float maxLifetime = 0f;
 
-    [Header("Sprite Animation Frames (Optional Fallback when no AnimatorController is assigned)")]
-    [SerializeField] Sprite[] flyFrames;
-    [SerializeField] Sprite[] attackFrames;
-    [SerializeField] Sprite[] deathFrames;
-    [SerializeField, Min(1f)] float animFrameRate = 12f;
-
     static readonly int IsAttackingHash = Animator.StringToHash("IsAttacking");
     static readonly int DieHash = Animator.StringToHash("Die");
 
@@ -46,21 +40,8 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
     bool hasConfiguredSide;
     float fireTimer;
     float bobPhase;
-    float animTimer;
     bool isTelegraphingShot;
     bool isDying;
-
-    public void SetAnimationFrames(Sprite[] fly, Sprite[] attack, Sprite[] death)
-    {
-        flyFrames = fly;
-        attackFrames = attack;
-        deathFrames = death;
-        if (spriteRenderer != null && flyFrames != null && flyFrames.Length > 0)
-        {
-            spriteRenderer.sprite = flyFrames[0];
-            spriteRenderer.color = Color.white;
-        }
-    }
 
     public void ConfigureCombat(float bulletSpeed, float fireInterval, bool blockedByPlatforms, float sideOffset = 0f)
     {
@@ -140,26 +121,8 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
 
     void UpdateSpriteAnimation()
     {
-        // Use Unity Animator if one is attached
         if (animator != null && animator.runtimeAnimatorController != null)
-        {
             animator.SetBool(IsAttackingHash, isTelegraphingShot);
-            return;
-        }
-
-        if (spriteRenderer == null)
-            return;
-
-        Sprite[] active = (isTelegraphingShot && attackFrames != null && attackFrames.Length > 0)
-            ? attackFrames
-            : flyFrames;
-
-        if (active == null || active.Length == 0)
-            return;
-
-        animTimer += Time.deltaTime;
-        int idx = Mathf.FloorToInt(animTimer * animFrameRate) % active.Length;
-        spriteRenderer.sprite = active[idx];
     }
 
     void FixedUpdate()
@@ -237,7 +200,7 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
                 spawnPos,
                 fallbackLaserScale,
                 laserCoreColor,
-                0.35f,
+                0.5f,
                 order);
 
             GameObject glow = new GameObject("LaserGlow");
@@ -250,7 +213,7 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
             glowRenderer.sortingOrder = order - 1;
         }
 
-        laser.Launch(dir, laserBulletSpeed, lasersBlockedByPlatforms);
+        laser.Launch(dir, laserBulletSpeed, lasersBlockedByPlatforms, slashableByMelee: true);
     }
 
     void OnTriggerEnter2D(Collider2D other)
@@ -284,36 +247,21 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
             HitFeedback2D.TriggerHitstop(0.06f);
             LootDropper.DropDefaultAt(transform.position);
 
-            bool hasAnimatorDeath = animator != null && animator.runtimeAnimatorController != null;
-            if (hasAnimatorDeath || (deathFrames != null && deathFrames.Length > 0))
-                StartCoroutine(PlayDeathAndDestroy(hasAnimatorDeath));
+            if (animator != null && animator.runtimeAnimatorController != null)
+                StartCoroutine(PlayDeathAndDestroy());
             else
                 Destroy(gameObject);
         }
     }
 
-    IEnumerator PlayDeathAndDestroy(bool useAnimator)
+    IEnumerator PlayDeathAndDestroy()
     {
         CircleCollider2D col = GetComponent<CircleCollider2D>();
         if (col != null) col.enabled = false;
         if (rb != null) rb.linearVelocity = Vector2.zero;
 
-        if (useAnimator && animator != null)
-        {
-            animator.SetTrigger(DieHash);
-            yield return new WaitForSeconds(0.75f);
-            Destroy(gameObject);
-            yield break;
-        }
-
-        float frameDur = 1f / Mathf.Max(1f, animFrameRate * 1.4f);
-        for (int i = 0; i < deathFrames.Length; i++)
-        {
-            if (spriteRenderer != null)
-                spriteRenderer.sprite = deathFrames[i];
-            yield return new WaitForSeconds(frameDur);
-        }
-
+        animator.SetTrigger(DieHash);
+        yield return new WaitForSeconds(0.75f);
         Destroy(gameObject);
     }
 }

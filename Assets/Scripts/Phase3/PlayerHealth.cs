@@ -5,10 +5,9 @@ using UnityEngine.SceneManagement;
 public class PlayerHealth : MonoBehaviour
 {
     [Header("Hearts & Persistence")]
-    [Tooltip("Used when testing this scene directly in the Editor without coming from Phase 1/2.")]
-    [SerializeField, Min(1)] int debugStartingHearts = 3;
-    [SerializeField, Min(0)] int retryDefaultAmmo = 18;
-    [SerializeField, Min(1)] int defaultMaxAmmo = 24;
+    [SerializeField, Min(1)] int debugStartingHearts = 5;
+    [SerializeField, Min(0)] int retryDefaultAmmo = 24;
+    [SerializeField, Min(1)] int defaultMaxAmmo = 30;
 
     [Header("Invulnerability Flicker")]
     [SerializeField, Min(0.1f)] float invulnerabilityDuration = 1.5f;
@@ -23,7 +22,6 @@ public class PlayerHealth : MonoBehaviour
     [SerializeField, Min(0f)] float damageShakeDuration = 0.16f;
 
     [Header("Pit Respawn (BottomWall_Death)")]
-    [Tooltip("Optional override where Glorb respawns after falling into a pit with hearts remaining. Defaults to starting spawn position.")]
     [SerializeField] Transform safePitRespawnPoint;
     [SerializeField] float pitRespawnYOffset = 1.5f;
 
@@ -34,6 +32,7 @@ public class PlayerHealth : MonoBehaviour
     public event Action OnDamaged;
     public event Action OnPlayerDied;
 
+    public int DefaultStartingHearts => debugStartingHearts;
     public int MaxHearts { get; private set; }
     public int CurrentHearts { get; private set; }
     public bool IsInvincible => invulnerabilityTimer > 0f;
@@ -224,13 +223,17 @@ public class PlayerHealth : MonoBehaviour
 
     Vector3 GetPitRespawnPosition()
     {
+        Vector3 fallback = initialSafePosition;
         if (safePitRespawnPoint != null)
-            return safePitRespawnPoint.position + Vector3.up * pitRespawnYOffset;
+            fallback = safePitRespawnPoint.position;
+        else if (controller != null)
+            fallback = controller.SpawnPosition;
 
-        if (controller != null)
-            return controller.SpawnPosition + Vector3.up * pitRespawnYOffset;
+        ElonMuskController boss = FindAnyObjectByType<ElonMuskController>();
+        if (boss != null)
+            return boss.GetSafeArenaRespawnPosition(fallback) + Vector3.up * pitRespawnYOffset;
 
-        return initialSafePosition + Vector3.up * pitRespawnYOffset;
+        return fallback + Vector3.up * pitRespawnYOffset;
     }
 
     void RefreshVisualRenderer()

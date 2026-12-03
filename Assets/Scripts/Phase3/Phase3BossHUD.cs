@@ -89,8 +89,6 @@ public class Phase3BossHUD : MonoBehaviour
     GameObject missionCompleteOverlay;
     CanvasGroup missionCompleteGroup;
 
-    static Sprite cachedFullHeart;
-    static Sprite cachedEmptyHeart;
     static Sprite cachedWhitePixel;
     static Sprite cachedCircleFill;
     static Sprite cachedCircleRing;
@@ -1188,8 +1186,8 @@ public class Phase3BossHUD : MonoBehaviour
             heartImages.Add(img);
         }
 
-        Sprite full = fullHeartSpriteOverride != null ? fullHeartSpriteOverride : GetMinecraftFullHeart();
-        Sprite empty = emptyHeartSpriteOverride != null ? emptyHeartSpriteOverride : GetMinecraftEmptyHeart();
+        Sprite full = fullHeartSpriteOverride != null ? fullHeartSpriteOverride : GetWhiteSprite();
+        Sprite empty = emptyHeartSpriteOverride != null ? emptyHeartSpriteOverride : GetWhiteSprite();
 
         for (int i = 0; i < heartImages.Count; i++)
         {
@@ -1197,8 +1195,12 @@ public class Phase3BossHUD : MonoBehaviour
             heartImages[i].gameObject.SetActive(visible);
             if (visible)
             {
-                heartImages[i].sprite = i < current ? full : empty;
-                heartImages[i].color = Color.white;
+                bool isFull = i < current;
+                heartImages[i].sprite = isFull ? full : empty;
+                if (isFull)
+                    heartImages[i].color = fullHeartSpriteOverride != null ? Color.white : new Color(0.92f, 0.16f, 0.2f, 1f);
+                else
+                    heartImages[i].color = emptyHeartSpriteOverride != null ? Color.white : new Color(0.24f, 0.24f, 0.28f, 0.75f);
             }
         }
     }
@@ -1385,75 +1387,5 @@ public class Phase3BossHUD : MonoBehaviour
         tex.Apply();
         cachedVignetteSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
         return cachedVignetteSprite;
-    }
-
-    static Sprite GetMinecraftFullHeart()
-    {
-        if (cachedFullHeart != null)
-            return cachedFullHeart;
-
-        string[] rows =
-        {
-            "................",
-            "..OOOO....OOOO..",
-            ".ORRRRO..ORRRRO.",
-            "ORWWRRROORRRRRRO",
-            "ORWRRRRRRRRRRRRO",
-            "ORRRRRRRRRRRRRRO",
-            "ORRRRRRRRRRRRRRO",
-            ".ORRRRRRRRRRRDO.",
-            "..ORRRRRRRRRDO..",
-            "...ORRRRRRRDO...",
-            "....ORRRRRDO....",
-            ".....ORRRDO.....",
-            "......ORDO......",
-            ".......OO.......",
-            "................",
-            "................"
-        };
-
-        cachedFullHeart = LootPickup.BuildPixelSprite(rows, c => c switch
-        {
-            'O' => new Color(0.08f, 0.05f, 0.06f, 1f),
-            'R' => new Color(0.92f, 0.14f, 0.18f, 1f),
-            'D' => new Color(0.65f, 0.06f, 0.10f, 1f),
-            'W' => new Color(1f, 0.85f, 0.85f, 1f),
-            _ => Color.clear
-        }, 16f);
-        return cachedFullHeart;
-    }
-
-    static Sprite GetMinecraftEmptyHeart()
-    {
-        if (cachedEmptyHeart != null)
-            return cachedEmptyHeart;
-
-        string[] rows =
-        {
-            "................",
-            "..OOOO....OOOO..",
-            ".OGGGGO..OGGGGO.",
-            "OGGGGGGOOGGGGGGO",
-            "OGGGGGGGGGGGGGGO",
-            "OGGGGGGGGGGGGGGO",
-            "OGGGGGGGGGGGGGGO",
-            ".OGGGGGGGGGGGGO.",
-            "..OGGGGGGGGGGO..",
-            "...OGGGGGGGGO...",
-            "....OGGGGGGO....",
-            ".....OGGGGO.....",
-            "......OGGO......",
-            ".......OO.......",
-            "................",
-            "................"
-        };
-
-        cachedEmptyHeart = LootPickup.BuildPixelSprite(rows, c => c switch
-        {
-            'O' => new Color(0.08f, 0.08f, 0.10f, 0.92f),
-            'G' => new Color(0.22f, 0.22f, 0.26f, 0.72f),
-            _ => Color.clear
-        }, 16f);
-        return cachedEmptyHeart;
     }
 }

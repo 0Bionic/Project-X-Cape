@@ -9,27 +9,22 @@ public class Phase3PlayerCombat : MonoBehaviour
     [Header("4-Directional Melee & Nail Pogo")]
     [SerializeField, Min(0.1f)] float meleeDamage = 15f;
     [SerializeField, Min(0.05f)] float meleeCooldown = 0.32f;
-    [SerializeField, Min(0.1f)] float meleeReach = 2.0f;
-    [SerializeField, Min(0.2f)] float meleeRadius = 1.65f;
+    [SerializeField, Min(0.1f)] float meleeReach = 2.65f;
+    [SerializeField, Min(0.2f)] float meleeRadius = 2.35f;
     [SerializeField] Vector2 meleeVertOffset = new Vector2(0f, 0.1f);
-    [SerializeField] bool aimMeleeToMouse;
+    [SerializeField] bool aimMeleeToMouse = true;
     [SerializeField, Range(0.5f, 1.3f)] float pogoBounceMultiplier = 0.92f;
     [SerializeField] bool allowUpSlashSingleJumpRefresh = true;
     [SerializeField, Min(0f)] float meleeHitstopSeconds = 0.035f;
     [SerializeField, Min(0f)] float meleeShakeIntensity = 0.18f;
-    [Tooltip("Animator-driven Slash VFX prefab (preferred). Falls back to sprite frames if unassigned.")]
     [SerializeField] GameObject slashVfxPrefab;
-    [SerializeField] Sprite slashSpriteOverride;
-    [SerializeField] Sprite[] slashAnimationFrames;
-    [SerializeField, Min(1f)] float slashFrameRate = 48f;
-    [SerializeField] Color meleeAttackColor = new Color(0.45f, 0.95f, 1f, 0.95f);
 
     [Header("Gun, Magazine & Accelerating Plasma Bullets")]
     [SerializeField] PlayerBullet bulletPrefab;
     [SerializeField] Transform firePoint;
-    [SerializeField, Min(1)] int magazineSize = 8;
-    [SerializeField, Min(1)] int maxReserveAmmo = 24;
-    [SerializeField, Min(0)] int debugStartingTotalAmmo = 24;
+    [SerializeField, Min(1)] int magazineSize = 10;
+    [SerializeField, Min(1)] int maxReserveAmmo = 30;
+    [SerializeField, Min(0)] int debugStartingTotalAmmo = 30;
     [SerializeField, Min(0.15f)] float reloadDuration = 0.85f;
     [SerializeField, Min(0.1f)] float bulletDamage = 5f;
     [SerializeField, Min(1f)] float bulletSpeed = 28f;
@@ -48,7 +43,7 @@ public class Phase3PlayerCombat : MonoBehaviour
     [SerializeField, Min(0.04f)] float laserCooldown = 0.11f;
     [SerializeField] Color laserColor = new Color(0.18f, 0.96f, 1f, 1f);
 
-    [Header("Glorb Alien Charge Ability (Built by Melee & Pogo)")]
+    [Header("Glorb Alien Charge Ability ")]
     [SerializeField, Min(10f)] float maxAlienCharge = 100f;
     [SerializeField, Min(1f)] float chargePerMeleeHit = 18f;
     [SerializeField, Min(1f)] float chargePerPogoHit = 25f;
@@ -56,7 +51,7 @@ public class Phase3PlayerCombat : MonoBehaviour
     [SerializeField] bool autoTriggerOnFullChargePogo = true;
     [SerializeField] Color alienSummonBeamColor = new Color(0.2f, 1f, 0.88f, 0.85f);
 
-    [Header("Combat SFX (Auto-Wired CC0)")]
+    [Header("Combat SFX")]
     [SerializeField] AudioClip shootPlasmaClip;
     [SerializeField] AudioClip shootLaserClip;
     [SerializeField] AudioClip meleeSlashClip;
@@ -95,7 +90,6 @@ public class Phase3PlayerCombat : MonoBehaviour
     bool usedAirUpSlashJumpRefresh;
 
     static Sprite cachedBulletSprite;
-    static Sprite cachedSlashSprite;
 
     void Awake()
     {
@@ -109,7 +103,9 @@ public class Phase3PlayerCombat : MonoBehaviour
         UpdateActiveSpriteRender();
 
         PlayerProgress progress = PlayerProgress.EnsureExists();
-        progress.InitializeIfNeeded(3, debugStartingTotalAmmo, MaxAmmo);
+        PlayerHealth health = GetComponent<PlayerHealth>();
+        int startHearts = health != null ? health.DefaultStartingHearts : 5;
+        progress.InitializeIfNeeded(startHearts, debugStartingTotalAmmo, MaxAmmo);
         int total = Mathf.Clamp(progress.CurrentAmmo, 0, MaxAmmo);
 
         CurrentMag = Mathf.Min(magazineSize, total);
@@ -261,21 +257,34 @@ public class Phase3PlayerCombat : MonoBehaviour
 
     Vector2 ResolveMeleeDirection()
     {
+        bool grounded = controller == null || controller.IsGrounded;
+
+        // Aim melee in 4 directions based on where the mouse is relative to Glorb
+        if (aimMeleeToMouse && Mouse.current != null)
+        {
+            Vector2 origin = (Vector2)transform.position + meleeVertOffset;
+            Vector2 aim = GetMouseAimDirection(origin);
+
+            if (Mathf.Abs(aim.y) > Mathf.Abs(aim.x))
+            {
+                if (aim.y > 0f)
+                    return Vector2.up;
+
+                if (!grounded)
+                    return Vector2.down;
+            }
+
+            return aim.x >= 0f ? Vector2.right : Vector2.left;
+        }
+
         bool holdingUp = InputBindings.IsPressed(GameAction.MoveUp);
         bool holdingDown = InputBindings.IsPressed(GameAction.MoveDown);
-        bool grounded = controller == null || controller.IsGrounded;
 
         if (holdingUp && !holdingDown)
             return Vector2.up;
 
         if (holdingDown && !holdingUp && !grounded)
             return Vector2.down;
-
-        if (aimMeleeToMouse)
-        {
-            Vector2 aim = GetMouseAimDirection(transform.position);
-            return aim.x >= 0f ? Vector2.right : Vector2.left;
-        }
 
         return GetDirectionFacing();
     }
@@ -285,6 +294,9 @@ public class Phase3PlayerCombat : MonoBehaviour
         Vector2 dir = ResolveMeleeDirection();
         bool isUpSlash = dir.y > 0.5f;
         bool isDownSlash = dir.y < -0.5f;
+
+        if (activeSpriteRenderer != null && Mathf.Abs(dir.x) > 0.5f)
+            activeSpriteRenderer.flipX = dir.x < 0f;
 
         if (controller != null)
             controller.TriggerAttackAnimation(0.22f);
@@ -297,6 +309,7 @@ public class Phase3PlayerCombat : MonoBehaviour
         HashSet<IDamageable> damagedTargets = new HashSet<IDamageable>();
         bool landedHit = false;
         bool pogoTriggered = false;
+        bool deflectedLaser = false;
 
         for (int i = 0; i < hits.Length; i++)
         {
@@ -307,8 +320,18 @@ public class Phase3PlayerCombat : MonoBehaviour
             if (hit.GetComponentInParent<Phase1Controller>() != null)
                 continue;
 
-            if (hit.GetComponentInParent<ElonRocketProjectile>() != null)
+            // Slash away incoming lasers fired by hunter drones
+            ElonRocketProjectile proj = hit.GetComponentInParent<ElonRocketProjectile>();
+            if (proj != null)
+            {
+                if (proj.TrySlashDeflect(dir))
+                {
+                    deflectedLaser = true;
+                    if (isDownSlash)
+                        pogoTriggered = true;
+                }
                 continue;
+            }
 
             IDamageable target = hit.GetComponentInParent<IDamageable>();
             if (target != null && damagedTargets.Add(target))
@@ -333,6 +356,16 @@ public class Phase3PlayerCombat : MonoBehaviour
                     pogoTriggered = true;
                 }
             }
+        }
+
+        if (deflectedLaser)
+        {
+            AddAlienCharge(8f);
+            if (!pogoTriggered)
+                UIButtonSFX.PlayClip(pogoClangClip, 0.82f);
+            HitFeedback2D.TriggerHitstop(0.025f);
+            if (cameraFollow != null)
+                cameraFollow.Shake(0.12f, 0.08f);
         }
 
         if (landedHit)
@@ -477,78 +510,15 @@ public class Phase3PlayerCombat : MonoBehaviour
 
     void SpawnSlashVisual(Vector2 center, Vector2 dir)
     {
-        // Use animated slash prefab if set
-        if (slashVfxPrefab != null)
-        {
-            float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
-            GameObject vfx = Instantiate(slashVfxPrefab, center, Quaternion.Euler(0f, 0f, angle));
-            vfx.transform.localScale = Vector3.one * (meleeRadius * 1.45f);
-            SpriteRenderer vfxSr = vfx.GetComponentInChildren<SpriteRenderer>();
-            if (vfxSr != null)
-                vfxSr.sortingOrder = activeSpriteRenderer != null ? activeSpriteRenderer.sortingOrder + 2 : 6;
+        if (slashVfxPrefab == null)
             return;
-        }
 
-        GameObject slash = new GameObject("MeleeSlashVFX");
-        slash.transform.position = center;
-
-        SpriteRenderer sr = slash.AddComponent<SpriteRenderer>();
-        sr.sortingOrder = activeSpriteRenderer != null ? activeSpriteRenderer.sortingOrder + 2 : 6;
-
-        if (slashAnimationFrames != null && slashAnimationFrames.Length > 0)
-        {
-            float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
-            slash.transform.rotation = Quaternion.Euler(0f, 0f, angle);
-            slash.transform.localScale = Vector3.one * (meleeRadius * 1.45f);
-            sr.sprite = slashAnimationFrames[0];
-            sr.color = Color.white;
-            AnimatedSpriteOneShot anim = slash.AddComponent<AnimatedSpriteOneShot>();
-            anim.Play(slashAnimationFrames, slashFrameRate);
-            return;
-        }
-
-        float fallbackAngle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-        slash.transform.rotation = Quaternion.Euler(0f, 0f, fallbackAngle);
-        slash.transform.localScale = new Vector3(meleeRadius * 1.85f, meleeRadius * 1.85f, 1f);
-        sr.sprite = slashSpriteOverride != null ? slashSpriteOverride : GetSlashSprite();
-        sr.color = slashSpriteOverride != null ? Color.white : meleeAttackColor;
-
-        Destroy(slash, 0.13f);
-    }
-
-    class AnimatedSpriteOneShot : MonoBehaviour
-    {
-        SpriteRenderer sr;
-        Sprite[] frames;
-        float fps;
-        float elapsed;
-
-        public void Play(Sprite[] animFrames, float frameRate)
-        {
-            sr = GetComponent<SpriteRenderer>();
-            frames = animFrames;
-            fps = Mathf.Max(1f, frameRate);
-            if (sr != null && frames != null && frames.Length > 0)
-                sr.sprite = frames[0];
-        }
-
-        void Update()
-        {
-            if (frames == null || frames.Length == 0 || sr == null)
-            {
-                Destroy(gameObject);
-                return;
-            }
-
-            elapsed += Time.deltaTime;
-            int idx = Mathf.FloorToInt(elapsed * fps);
-            if (idx >= frames.Length)
-            {
-                Destroy(gameObject);
-                return;
-            }
-            sr.sprite = frames[idx];
-        }
+        float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
+        GameObject vfx = Instantiate(slashVfxPrefab, center, Quaternion.Euler(0f, 0f, angle));
+        vfx.transform.localScale = Vector3.one * (meleeRadius * 1.32f);
+        SpriteRenderer vfxSr = vfx.GetComponentInChildren<SpriteRenderer>();
+        if (vfxSr != null)
+            vfxSr.sortingOrder = activeSpriteRenderer != null ? activeSpriteRenderer.sortingOrder + 2 : 6;
     }
 
     static Sprite GetBulletSprite()
@@ -562,34 +532,6 @@ public class Phase3PlayerCombat : MonoBehaviour
         tex.Apply();
         cachedBulletSprite = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
         return cachedBulletSprite;
-    }
-
-    static Sprite GetSlashSprite()
-    {
-        if (cachedSlashSprite != null)
-            return cachedSlashSprite;
-
-        const int size = 32;
-        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        tex.filterMode = FilterMode.Point;
-
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-            {
-                float nx = (x / (float)(size - 1)) * 2f - 1f;
-                float ny = (y / (float)(size - 1)) * 2f - 1f;
-                float dist = Mathf.Sqrt(nx * nx + ny * ny);
-                float alpha = (nx > -0.15f && dist >= 0.46f && dist <= 0.94f)
-                    ? Mathf.Clamp01((nx + 0.15f) * 1.45f)
-                    : 0f;
-                tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
-            }
-        }
-
-        tex.Apply();
-        cachedSlashSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
-        return cachedSlashSprite;
     }
 
     void OnDrawGizmosSelected()

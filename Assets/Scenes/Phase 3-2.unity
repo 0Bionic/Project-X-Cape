@@ -3269,10 +3269,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Phase3PlayerCombat
   meleeDamage: 15
   meleeCooldown: 0.35
-  meleeReach: 1.8
-  meleeRadius: 1.5
+  meleeReach: 2.65
+  meleeRadius: 2.35
   meleeVertOffset: {x: 0, y: 0.1}
-  aimMeleeToMouse: 0
+  aimMeleeToMouse: 1
   pogoBounceMultiplier: 0.92
   allowUpSlashSingleJumpRefresh: 1
   meleeHitstopSeconds: 0.035
@@ -3334,7 +3334,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61deeb4ebbaad424a82b7cc32372d3f2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
-  debugStartingHearts: 3
+  debugStartingHearts: 5
   retryDefaultAmmo: 18
   defaultMaxAmmo: 24
   invulnerabilityDuration: 1.5

@@ -6,7 +6,7 @@ public class PlayerProgress : MonoBehaviour
     public static PlayerProgress Instance { get; private set; }
 
     [Header("Default Cross-Phase Progression")]
-    [SerializeField, Min(1)] int basePostPhase1Hearts = 3;
+    [SerializeField, Min(1)] int basePostPhase1Hearts = 5;
     [SerializeField, Min(1)] int maxAllowedHearts = 8;
     [SerializeField, Min(1)] int defaultMaxAmmo = 24;
     [SerializeField, Min(0)] int defaultStartingAmmo = 18;

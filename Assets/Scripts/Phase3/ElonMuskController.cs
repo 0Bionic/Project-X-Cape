@@ -194,15 +194,10 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
     [SerializeField] Sprite emptyRocketSprite;
     [SerializeField] Sprite detachedFaceSprite;
     [SerializeField] Vector2 escapeLandingPosition = new Vector2(8.5f, 3.0f);
-    [Tooltip("Animator-driven Explosion VFX prefab (preferred). Falls back to explosionFrames if unassigned.")]
     [SerializeField] GameObject explosionVfxPrefab;
-    [SerializeField] Sprite[] explosionFrames;
 
-    [Header("Optional Vetted Sprite Overrides (Auto-Wired by Setup Tool)")]
+    [Header("Projectile Sprite Overrides")]
     [SerializeField] Sprite missileSpriteOverride;
-    [SerializeField] Sprite[] droneFlyFrames;
-    [SerializeField] Sprite[] droneAttackFrames;
-    [SerializeField] Sprite[] droneDeathFrames;
 
     [Header("Boss Combat & Telegraph SFX (Auto-Wired)")]
     [SerializeField] AudioClip rockThrowClip;
@@ -610,6 +605,29 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         SpawnOrMoveLaserGate(floorLaserGateX, FindPlatformTopY("Floor", -4.5f));
     }
 
+    // Returns a safe pit respawn spot in front of the laser gate so falling never traps Glorb behind it
+    public Vector3 GetSafeArenaRespawnPosition(Vector3 defaultFallback)
+    {
+        if (!fightActivated)
+            return defaultFallback;
+
+        // If Glorb already reached the main floor, respawn on whichever side of Floor is farthest from Elon
+        if (lockedOnMainFloor)
+        {
+            float floorTopY = FindPlatformTopY("Floor", -4.5f);
+            float leftSpot = Mathf.Max(floorLaserGateX + 5.5f, carMinArenaX + 1.5f);
+            float rightSpot = carMaxArenaX - 6f;
+            float respawnX = Mathf.Abs(transform.position.x - leftSpot) >= Mathf.Abs(transform.position.x - rightSpot)
+                ? leftSpot
+                : rightSpot;
+            return new Vector3(respawnX, floorTopY + 1.4f, 0f);
+        }
+
+        // If Glorb fell off the gap while the gate is on SpawnPlatform, place him in front of the gate (cramped ledge)
+        float spawnTopY = FindPlatformTopY("SpawnPlatform", -4.4f);
+        return new Vector3(spawnLaserGateX + 3.2f, spawnTopY + 1.4f, 0f);
+    }
+
     static float FindPlatformTopY(string objectName, float fallbackY)
     {
         GameObject obj = GameObject.Find(objectName);
@@ -637,32 +655,12 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
             return;
         }
 
-        // Backup gate if no prefab is set
+        // Essential solid wall fallback if the laser gate prefab is missing
         arenaLaserGateObj = new GameObject("SpaceY_ArenaLockLaserGate");
         arenaLaserGateObj.transform.position = gatePos;
-
         BoxCollider2D wallCol = arenaLaserGateObj.AddComponent<BoxCollider2D>();
-        wallCol.size = new Vector2(0.85f, 34f);
+        wallCol.size = new Vector2(0.95f, 34f);
         wallCol.offset = new Vector2(0f, 17f);
-        wallCol.isTrigger = false;
-
-        GameObject core = new GameObject("LaserCore");
-        core.transform.SetParent(arenaLaserGateObj.transform, false);
-        core.transform.localPosition = new Vector3(0f, 17f, 0f);
-        core.transform.localScale = new Vector3(0.32f, 34f, 1f);
-        SpriteRenderer coreSr = core.AddComponent<SpriteRenderer>();
-        coreSr.sprite = GetFallbackSprite();
-        coreSr.color = new Color(1f, 0.22f, 0.16f, 0.92f);
-        coreSr.sortingOrder = 11;
-
-        GameObject halo = new GameObject("LaserHalo");
-        halo.transform.SetParent(arenaLaserGateObj.transform, false);
-        halo.transform.localPosition = new Vector3(0f, 17f, 0f);
-        halo.transform.localScale = new Vector3(1.1f, 34f, 1f);
-        SpriteRenderer haloSr = halo.AddComponent<SpriteRenderer>();
-        haloSr.sprite = GetFallbackSprite();
-        haloSr.color = new Color(1f, 0.1f, 0.08f, 0.28f);
-        haloSr.sortingOrder = 10;
     }
 
     CarAbility RollCarAbility()
@@ -1280,19 +1278,15 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
     void SpawnSingleDrone(Vector3 spawnPos, float side)
     {
         int order = spriteRenderer != null ? spriteRenderer.sortingOrder + 1 : 4;
-        bool hasDroneArt = droneFlyFrames != null && droneFlyFrames.Length > 0;
         ElonHunterDrone drone = hunterDronePrefab != null
             ? Instantiate(hunterDronePrefab, spawnPos, Quaternion.identity)
             : CreateFallbackObject<ElonHunterDrone>(
                 "ElonHunterDrone",
                 spawnPos,
-                hasDroneArt ? new Vector3(1.55f, 1.55f, 1f) : new Vector3(1.1f, 1.1f, 1f),
-                hasDroneArt ? Color.white : new Color(0.85f, 0.25f, 1f, 1f),
-                hasDroneArt ? 0.9f : 0.5f,
+                new Vector3(1.1f, 1.1f, 1f),
+                new Color(0.85f, 0.25f, 1f, 1f),
+                0.5f,
                 order);
-
-        if (hunterDronePrefab == null && hasDroneArt)
-            drone.SetAnimationFrames(droneFlyFrames, droneAttackFrames, droneDeathFrames);
 
         drone.ConfigureCombat(droneLaserSpeed, droneLaserFireInterval, droneLasersBlockedByPlatforms, side);
         activeDrones.Add(drone.gameObject);
@@ -1617,41 +1611,14 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
 
     void SpawnPixelExplosion(Vector3 pos, float scale)
     {
-        // Use animated explosion prefab if assigned
-        if (explosionVfxPrefab != null)
-        {
-            GameObject vfx = Instantiate(explosionVfxPrefab, pos, Quaternion.identity);
-            vfx.transform.localScale = Vector3.one * scale;
-            SpriteRenderer vfxSr = vfx.GetComponentInChildren<SpriteRenderer>();
-            if (vfxSr != null)
-                vfxSr.sortingOrder = spriteRenderer != null ? spriteRenderer.sortingOrder + 5 : 12;
-            return;
-        }
-
-        if (explosionFrames == null || explosionFrames.Length == 0)
+        if (explosionVfxPrefab == null)
             return;
 
-        GameObject go = new GameObject("BossPixelExplosionVFX");
-        go.transform.position = pos;
-        go.transform.localScale = Vector3.one * scale;
-        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = explosionFrames[0];
-        sr.sortingOrder = spriteRenderer != null ? spriteRenderer.sortingOrder + 5 : 12;
-
-        StartCoroutine(PlayExplosionAndDestroy(go, sr));
-    }
-
-    IEnumerator PlayExplosionAndDestroy(GameObject go, SpriteRenderer sr)
-    {
-        const float frameDur = 0.055f;
-        for (int i = 0; i < explosionFrames.Length; i++)
-        {
-            if (sr != null)
-                sr.sprite = explosionFrames[i];
-            yield return new WaitForSeconds(frameDur);
-        }
-        if (go != null)
-            Destroy(go);
+        GameObject vfx = Instantiate(explosionVfxPrefab, pos, Quaternion.identity);
+        vfx.transform.localScale = Vector3.one * scale;
+        SpriteRenderer vfxSr = vfx.GetComponentInChildren<SpriteRenderer>();
+        if (vfxSr != null)
+            vfxSr.sortingOrder = spriteRenderer != null ? spriteRenderer.sortingOrder + 5 : 12;
     }
 
     // Facing and animation
