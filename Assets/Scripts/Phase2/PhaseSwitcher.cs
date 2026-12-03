@@ -3,6 +3,7 @@ using UnityEngine.SceneManagement;
 
 // Shows two buttons in the top-right corner of the screen, "Go to Phase 1" and "Go to Phase 2",
 // so playtesters can jump straight to the phase they want to try.
+// They are hidden on the main menu, which has its own phase select.
 //
 // The buttons are drawn with OnGUI, Unity's simplest way to put a button on screen:
 // GUI.Button draws the button AND returns true on the frame it is clicked.
@@ -29,6 +30,10 @@ public class PhaseSwitcher : MonoBehaviour
     // Unity calls OnGUI every frame to draw on-screen buttons and text.
     void OnGUI()
     {
+        // The main menu already has its own "Phase Select" screen, so don't draw the buttons there.
+        if (SceneManager.GetActiveScene().name == "MainMenu")
+            return;
+
         GUI.skin.button.fontSize = 16;
 
         float x = Screen.width - ButtonWidth - Margin;
