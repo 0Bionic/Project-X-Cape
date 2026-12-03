@@ -15,4 +15,4 @@ Artwork supplied by SlashDashGamesStudio; commissioned artist credited as Seetya
 Source PNG files unchanged. Arranged into three parallax depth groups for this project, with adjustable Unity sprite tinting, sizing, and background transitions.
 Include this attribution with redistributed builds (for example, in the game's credits or accompanying credits file).
 
-Section arrangement: 1 plains; 2 Admurin caves; 3 snowy mountains; 4 SlashDash caves; 5 snowy mountain descent; 6 plains at the highway below the final fall.
+Section arrangement: 1 plains; 2 Admurin caves; 3 snowy mountains; 4 SlashDash caves; 5 plains/mountain descent; 6 plains at the highway below the final fall.

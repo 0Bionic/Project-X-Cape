@@ -1,23 +1,4 @@
-PROJECT X-CAPE - PHASE 1 TERRAIN AND ANIMAL ART
-
-Anokolisa - Legacy Fantasy: High Forest
-https://anokolisa.itch.io/sidescroller-pixelart-sprites-asset-pack-forest-16x16
-Creator terms: https://drive.google.com/file/d/17y1gjuwVirE8V79WcTL9tgTUtMu6R1je/view
-Free commercial game use and modification permitted. Used for verdant terrain and meadow details.
-
-Will Tice / unTied Games - Super Pixel Cave Tileset
-https://untiedgames.itch.io/super-pixel-cave-tileset
-License: https://untiedgames.com/files/license.txt
-Used for the two caves with different supplied color themes. Attribution to Will Tice is required. May be distributed as part of a game/application, not as standalone assets.
-
-maidolee - Pixel Art Ice & Snow Platformer Tileset
-https://maidolee.itch.io/pixel-art-ice-snow-platformer-tileset
-Free commercial/noncommercial use and modification permitted; attribution optional. No standalone redistribution/resale. Used for snowy mountain terrain and pine trees.
-
-GiMiCkO - Industrial Punk
-https://gimicko.itch.io/industrial-punk
-CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
-Used for the highway surface and curb.
+PROJECT X-CAPE - PHASE 1 ANIMAL ART CREDITS
 
 Phewcumber - Free Rat Pack
 https://phewcumber.itch.io/rat-pack
@@ -27,19 +8,5 @@ tapatilorenzo - [LPC] bears, deer, lions and more (2022)
 https://opengameart.org/content/lpc-bears-deer-lions-and-more
 CC BY 4.0 International: https://creativecommons.org/licenses/by/4.0/
 Polar bear sprite sheet used. Side-facing walk frames selected, scaled in Unity, and reused at different playback speeds for walking/running. Original PNG unchanged. Attribution required.
-
-All imported PNGs retain the creators' original pixels. Sprites were sliced with Unity's Sprite Editor import API and arranged using native SpriteRenderer and Animator assets. The source packs' unused artwork and previews are not bundled.
-
-Existing background artwork credits:
-Admurin - Parallax Backgrounds: Plains, Snowy Mountains, Caves
-https://admurin.itch.io/parallax-backgrounds-plains
-https://admurin.itch.io/parallax-backgrounds-snowy-mountains
-https://admurin.itch.io/parallax-backgrounds-caves
-Free commercial game use/modification under the creator's terms; attribution optional. No standalone resale, NFTs, or AI training.
-
-SlashDashGamesStudio / artist Seetyaji - Parallax Cave Background Assets
-https://slashdashgamesstudio.itch.io/cave-background-assets
-CC BY 4.0 International: https://creativecommons.org/licenses/by/4.0/
-Artwork supplied by SlashDashGamesStudio; artist Seetyaji. Original PNGs unchanged; arranged into parallax layers and scaled/tinted in Unity.
 
 This file is included automatically in Unity builds through StreamingAssets. Keep it with redistributed builds.
