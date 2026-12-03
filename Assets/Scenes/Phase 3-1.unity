@@ -224,7 +224,7 @@ SpriteRenderer:
   m_Size: {x: 16.87, y: 8.31}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!4 &278292568
 Transform:
@@ -583,6 +583,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f583c9b4bc536c242b8a50f76050b585, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
+  movementScale: 1
+  moveSpeedMultiplier: 1
   maxSpeed: 2
   acceleration: 10
   deceleration: 12
@@ -590,6 +592,7 @@ MonoBehaviour:
   idleFrameRate: 6
   jumpFrameRate: 12
   hurtFrameRate: 8
+  attackFrameRate: 18
   jumpHeight: 0.4
   gravity: 12
   dashSpeed: 4
@@ -620,6 +623,20 @@ MonoBehaviour:
   - {fileID: -2680301543122233445, guid: 7f2a51c245d76e0438b5fc01ca3d4668, type: 3}
   - {fileID: 5869557588718339180, guid: 7f2a51c245d76e0438b5fc01ca3d4668, type: 3}
   - {fileID: 5998216281440329753, guid: 7f2a51c245d76e0438b5fc01ca3d4668, type: 3}
+  attackFrames:
+  - {fileID: -7163369904114767755, guid: 91d7cb3b7e514234b9f2233e90ba521f, type: 3}
+  - {fileID: 8031115725154491009, guid: 91d7cb3b7e514234b9f2233e90ba521f, type: 3}
+  - {fileID: 1781681019467425889, guid: 91d7cb3b7e514234b9f2233e90ba521f, type: 3}
+  - {fileID: -2014175544865569861, guid: 91d7cb3b7e514234b9f2233e90ba521f, type: 3}
+  dashPuffFrames: []
+  dashPuffFrameRate: 32
+  hurtSound: {fileID: 0}
+  dashSound: {fileID: 0}
+  jumpSound: {fileID: 0}
+  useGhostAfterimageDash: 1
+  ghostSpawnInterval: 0.032
+  ghostFadeDuration: 0.18
+  ghostTint: {r: 0.28, g: 0.92, b: 1, a: 0.72}
 --- !u!212 &1101558673
 SpriteRenderer:
   serializedVersion: 2
@@ -730,6 +747,7 @@ MonoBehaviour:
   heightAbovePlayer: 0.15
   lookUpPlayerScreenHeight: 0.15
   lookDownPlayerScreenHeight: 0.85
+  allowVerticalLook: 1
   transitionDuration: 0.4
 --- !u!114 &1540468422
 MonoBehaviour:
@@ -818,7 +836,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 1
+  orthographic size: 6.5
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2

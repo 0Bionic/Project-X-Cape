@@ -3,12 +3,12 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D))]
 public class ElonRocketProjectile : MonoBehaviour
 {
-    [SerializeField] float defaultSpeed = 14f;
+    [SerializeField] float defaultSpeed = 16f;
     [SerializeField] float maxLifetime = 4f;
     [SerializeField] bool blockedByOneWayPlatforms;
     [SerializeField] string bossBoundaryLayerName = "BossBoundary";
 
-    bool? OVERRIDE_blockedByPlatforms;
+    bool? overrideBlockedByPlatforms;
 
     Rigidbody2D rb;
     int bossBoundaryLayer = -1;
@@ -28,9 +28,9 @@ public class ElonRocketProjectile : MonoBehaviour
         bossBoundaryLayer = LayerMask.NameToLayer(bossBoundaryLayerName);
     }
 
-    public void Launch(Vector2 direction, float speed, bool? overrideBlockedByPlatforms = null)
+    public void Launch(Vector2 direction, float speed, bool? overrideBlocked = null)
     {
-        OVERRIDE_blockedByPlatforms = overrideBlockedByPlatforms;
+        overrideBlockedByPlatforms = overrideBlocked;
         Vector2 dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.down;
         float finalSpeed = speed > 0f ? speed : defaultSpeed;
 
@@ -51,6 +51,7 @@ public class ElonRocketProjectile : MonoBehaviour
             other.GetComponentInParent<ElonRockProjectile>() != null ||
             other.GetComponentInParent<ElonRocketProjectile>() != null ||
             other.GetComponentInParent<PlayerBullet>() != null ||
+            other.GetComponentInParent<LootPickup>() != null ||
             other.GetComponentInParent<CampfireCheckpoint>() != null)
             return;
 
@@ -61,7 +62,7 @@ public class ElonRocketProjectile : MonoBehaviour
         if (player != null)
         {
             hitConsumed = true;
-            player.Hit();
+            player.Hit(transform.position, false);
             Destroy(gameObject);
             return;
         }
@@ -69,7 +70,7 @@ public class ElonRocketProjectile : MonoBehaviour
         if (other.isTrigger)
             return;
 
-        bool blockPlatforms = OVERRIDE_blockedByPlatforms ?? blockedByOneWayPlatforms;
+        bool blockPlatforms = overrideBlockedByPlatforms ?? blockedByOneWayPlatforms;
         if (!blockPlatforms && other.GetComponent<PlatformEffector2D>() != null)
             return;
 
