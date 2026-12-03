@@ -66,7 +66,8 @@ public static class LineOfSight
         }
     }
 
-    static Vector2 Rotate(Vector2 vector, float degrees)
+    // Turns a direction by 'degrees' (positive = anticlockwise). Also used by TorchLight.
+    public static Vector2 Rotate(Vector2 vector, float degrees)
     {
         float radians = degrees * Mathf.Deg2Rad;
         float cos = Mathf.Cos(radians);

@@ -9,6 +9,7 @@ using UnityEngine;
 // Idle   : stand still for a random amount of time.
 // Wander : walk to a random free spot near home (path found with A*).
 // Flee   : the dweller saw the alien! Alert nearby officers, then run to a spot far from it.
+//          The very first time this happens, a red "!" pops up above its head (only once).
 //
 // Seeing the player uses LineOfSight (distance + view cone + raycast).
 // Moving uses PathFollower (A* path + animations).
@@ -35,12 +36,19 @@ public class CityDweller : MonoBehaviour
     [Tooltip("Minimum seconds between two alerts from the same dweller.")]
     [SerializeField, Min(0f)] float alertCooldown = 3f;
 
+    [Header("Exclamation Mark")]
+    [Tooltip("How high above the dweller's centre the red '!' appears.")]
+    [SerializeField] float exclamationHeight = 0.45f;
+    [Tooltip("How many seconds the red '!' stays visible.")]
+    [SerializeField, Min(0.1f)] float exclamationDuration = 1f;
+
     State state;
     PathFollower mover;
     TopDownController player;
     Vector2 home;
     float idleTimer;
     float nextAlertTime;
+    bool hasSpottedPlayer; // becomes true the first time we see the player, so the '!' only shows once
 
     void Awake()
     {
@@ -101,6 +109,14 @@ public class CityDweller : MonoBehaviour
                 break;
 
             case State.Flee:
+                // Only the very first time this dweller sees the player.
+                if (!hasSpottedPlayer)
+                {
+                    hasSpottedPlayer = true;
+                    ShowExclamationMark();
+                    Phase2Audio.PlaySound("DwellerSpotted");
+                }
+
                 AlertNearbyOfficers();
                 if (!mover.MoveTo(PickFleeSpot(), true))
                     ChangeState(State.Idle);
@@ -142,6 +158,32 @@ public class CityDweller : MonoBehaviour
         }
 
         return bestSpot;
+    }
+
+    // Creates a red "!" above the dweller's head and deletes it after a short time.
+    // It is a child of the dweller, so it moves with them while they run away.
+    void ShowExclamationMark()
+    {
+        GameObject mark = new GameObject("Exclamation Mark");
+        mark.transform.SetParent(transform);
+        mark.transform.localPosition = new Vector3(0f, exclamationHeight, 0f);
+
+        // TextMesh shows text in the game world (not on the UI canvas).
+        TextMesh text = mark.AddComponent<TextMesh>();
+        text.text = "!";
+        text.color = Color.red;
+        text.fontStyle = FontStyle.Bold;
+        text.anchor = TextAnchor.MiddleCenter;
+        text.fontSize = 64;          // big font size = sharp letter...
+        text.characterSize = 0.04f;  // ...scaled down to fit the small sprites
+        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+        // Draw the text with its font, and in front of the character sprites.
+        MeshRenderer textRenderer = mark.GetComponent<MeshRenderer>();
+        textRenderer.material = text.font.material;
+        textRenderer.sortingOrder = 100;
+
+        Destroy(mark, exclamationDuration);
     }
 
     void AlertNearbyOfficers()

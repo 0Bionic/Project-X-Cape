@@ -30,6 +30,11 @@ public class Phase1PatrolEnemy : MonoBehaviour
     [Tooltip("Detection cooldown after reaching home and at startup.")]
     [SerializeField, Min(0f)] float detectionGraceTime = 0.5f;
 
+    [Header("Optional Animal Visuals")]
+    [SerializeField] Animator visualAnimator;
+    [SerializeField] SpriteRenderer visualRenderer;
+    [SerializeField] bool visualFacesRight = true;
+
     enum State
     {
         Patrol,
@@ -101,6 +106,21 @@ public class Phase1PatrolEnemy : MonoBehaviour
                 ReturnHome(dt);
                 break;
         }
+    }
+
+    void LateUpdate()
+    {
+        if (body == null) return;
+
+        float horizontalSpeed = body.linearVelocity.x;
+        if (visualAnimator != null)
+        {
+            visualAnimator.SetFloat("Speed", Mathf.Abs(horizontalSpeed));
+            visualAnimator.SetBool("Chasing", state == State.Chase);
+        }
+
+        if (visualRenderer != null && Mathf.Abs(horizontalSpeed) > 0.01f)
+            visualRenderer.flipX = visualFacesRight ? horizontalSpeed < 0f : horizontalSpeed > 0f;
     }
 
     bool PlayerInsideDetection()

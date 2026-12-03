@@ -1,0 +1,12 @@
+PROJECT X-CAPE - PHASE 1 ANIMAL ART CREDITS
+
+Phewcumber - Free Rat Pack
+https://phewcumber.itch.io/rat-pack
+Free commercial/noncommercial game use and modification permitted; credit optional. No standalone redistribution/resale; no AI training. Gray rat idle/walk/run animations used for cave patrols.
+
+tapatilorenzo - [LPC] bears, deer, lions and more (2022)
+https://opengameart.org/content/lpc-bears-deer-lions-and-more
+CC BY 4.0 International: https://creativecommons.org/licenses/by/4.0/
+Polar bear sprite sheet used. Side-facing walk frames selected, scaled in Unity, and reused at different playback speeds for walking/running. Original PNG unchanged. Attribution required.
+
+This file is included automatically in Unity builds through StreamingAssets. Keep it with redistributed builds.

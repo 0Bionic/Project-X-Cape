@@ -153,7 +153,7 @@ BoxCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
@@ -167,7 +167,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.52, y: 0.64}
+  m_Size: {x: 0.3, y: 0.4}
   m_EdgeRadius: 0
 --- !u!114 &-675372363821128162
 MonoBehaviour:
@@ -186,7 +186,7 @@ MonoBehaviour:
   patrolPoints: []
   waitTime: 2
   repathInterval: 0.3
-  catchDistance: 0.3
+  catchDistance: 0.25
   searchTime: 4
 --- !u!95 &7731402581927752001
 Animator:
