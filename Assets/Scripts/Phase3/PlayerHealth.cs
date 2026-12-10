@@ -41,7 +41,7 @@ public class PlayerHealth : MonoBehaviour
 
     Phase1Controller controller;
     Phase1CameraFollow cameraFollow;
-    AudioSource audioSource;
+    [SerializeField] AudioSource audioSource;
     SpriteRenderer visualRenderer;
     Vector3 initialSafePosition;
     float invulnerabilityTimer;
@@ -51,14 +51,6 @@ public class PlayerHealth : MonoBehaviour
     void Awake()
     {
         controller = GetComponent<Phase1Controller>();
-        audioSource = GetComponent<AudioSource>();
-        if (audioSource == null)
-        {
-            audioSource = gameObject.AddComponent<AudioSource>();
-            audioSource.playOnAwake = false;
-            audioSource.spatialBlend = 0f;
-        }
-
         initialSafePosition = transform.position;
     }
 
@@ -235,15 +227,7 @@ public class PlayerHealth : MonoBehaviour
 
     void RefreshVisualRenderer()
     {
-        SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>(true);
-        for (int i = 0; i < renderers.Length; i++)
-        {
-            if (renderers[i].enabled)
-            {
-                visualRenderer = renderers[i];
-                return;
-            }
-        }
+        visualRenderer = controller != null ? controller.VisualRenderer : null;
     }
 
     void ApplyFlickerAlpha(float alpha)

@@ -220,15 +220,7 @@ public class Phase3PlayerCombat : MonoBehaviour
 
     void UpdateActiveSpriteRender()
     {
-        SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>(true);
-        for (int i = 0; i < renderers.Length; i++)
-        {
-            if (renderers[i].enabled)
-            {
-                activeSpriteRenderer = renderers[i];
-                return;
-            }
-        }
+        activeSpriteRenderer = controller != null ? controller.VisualRenderer : null;
     }
 
     Vector2 GetDirectionFacing()

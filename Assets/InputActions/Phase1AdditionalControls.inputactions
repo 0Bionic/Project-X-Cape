@@ -1,0 +1,46 @@
+{
+    "version": 1,
+    "name": "Phase1AdditionalControls",
+    "maps": [
+        {
+            "name": "Phase1",
+            "id": "c9c3d51b-bc54-44b0-874a-5f827e317863",
+            "actions": [
+                {
+                    "name": "AdditionalDash",
+                    "type": "Button",
+                    "id": "ac8826c9-f128-45f9-aaa4-854781cb9754",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "214de7c4-0904-4047-ab8d-aacb6bcbea7f",
+                    "path": "<Keyboard>/leftShift",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "AdditionalDash",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "69527ee8-e8ab-4a68-b871-bbf175a47b78",
+                    "path": "<Keyboard>/rightShift",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "AdditionalDash",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        }
+    ],
+    "controlSchemes": []
+}
