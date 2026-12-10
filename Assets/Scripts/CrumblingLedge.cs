@@ -6,12 +6,16 @@ public class CrumblingLedge : MonoBehaviour
     [SerializeField, Min(0f)] float timeToBreak = 0.75f;
     [SerializeField, Min(0.01f)] float respawnTime = 3f;
 
+    [Header("Native Animation")]
+    [SerializeField] Animator platformAnimator;
+    [SerializeField] AnimationClip warningAnimation;
+
     enum State { Ready, Crumbling, Hidden }
 
-    Collider2D ledgeCollider;
-    SpriteRenderer[] visuals;
-    Color[] originalColors;
+    static readonly int StateParameter = Animator.StringToHash("State");
+    static readonly int WarningSpeedParameter = Animator.StringToHash("WarningSpeed");
 
+    Collider2D ledgeCollider;
     State state;
     float timer;
 
@@ -20,11 +24,14 @@ public class CrumblingLedge : MonoBehaviour
         ledgeCollider = GetComponent<Collider2D>();
         ledgeCollider.isTrigger = false;
 
-        visuals = GetComponentsInChildren<SpriteRenderer>();
-        originalColors = new Color[visuals.Length];
+        if (platformAnimator == null || warningAnimation == null)
+        {
+            Debug.LogError("Assign the crumbling platform Animator and warning animation.", this);
+            enabled = false;
+            return;
+        }
 
-        for (int i = 0; i < visuals.Length; i++)
-            originalColors[i] = visuals[i].color;
+        platformAnimator.SetInteger(StateParameter, (int)State.Ready);
     }
 
     void OnCollisionEnter2D(Collision2D collision)
@@ -45,14 +52,17 @@ public class CrumblingLedge : MonoBehaviour
         if (collision.collider.GetComponentInParent<Phase1Controller>() == null)
             return;
 
-        //on the ledge, a downward contact normal means
-        //the player is standing on its top
+        // A downward contact normal on the ledge means the player is on top.
         for (int i = 0; i < collision.contactCount; i++)
         {
             if (collision.GetContact(i).normal.y < -0.5f)
             {
                 state = State.Crumbling;
                 timer = timeToBreak;
+                platformAnimator.SetFloat(
+                    WarningSpeedParameter,
+                    warningAnimation.length / Mathf.Max(timeToBreak, 0.0001f));
+                platformAnimator.SetInteger(StateParameter, (int)state);
                 return;
             }
         }
@@ -67,38 +77,19 @@ public class CrumblingLedge : MonoBehaviour
 
         if (state == State.Crumbling)
         {
-            //flash as a temp warning effect
-            float flash = Mathf.PingPong(Time.time * 8f, 1f);
-
-            for (int i = 0; i < visuals.Length; i++)
-            {
-                visuals[i].color = Color.Lerp(
-                    originalColors[i],
-                    Color.red,
-                    flash
-                );
-            }
-
             if (timer <= 0f)
             {
                 state = State.Hidden;
                 timer = respawnTime;
                 ledgeCollider.enabled = false;
-
-                foreach (SpriteRenderer visual in visuals)
-                    visual.enabled = false;
+                platformAnimator.SetInteger(StateParameter, (int)state);
             }
         }
         else if (timer <= 0f)
         {
             state = State.Ready;
             ledgeCollider.enabled = true;
-
-            for (int i = 0; i < visuals.Length; i++)
-            {
-                visuals[i].enabled = true;
-                visuals[i].color = originalColors[i];
-            }
+            platformAnimator.SetInteger(StateParameter, (int)state);
         }
     }
 }
