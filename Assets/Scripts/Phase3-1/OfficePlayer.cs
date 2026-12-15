@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 // Glorb in Phase 3-1 (top-down shooter).
 //
-// Moves with the Move keys, aims with the mouse, shoots with Shoot and dodges with Dash.
+// Moves with the Move keys, aims with the mouse and shoots with Shoot.
 // All keys come from InputBindings, so the Controls menu works here too.
 // Hearts are handled by the same PlayerHealth component as Phase 3-2.
 // Ammo is kept in PlayerProgress, so whatever is left is carried into the boss fight.
@@ -12,9 +12,6 @@ public class OfficePlayer : MonoBehaviour
 {
     [Header("Movement")]
     [SerializeField, Min(0f)] float moveSpeed = 5f;
-    [SerializeField, Min(0f)] float dashSpeed = 14f;
-    [SerializeField, Min(0f)] float dashTime = 0.16f;
-    [SerializeField, Min(0f)] float dashCooldown = 0.8f;
 
     [Header("Shooting")]
     [SerializeField] PlayerBullet bulletPrefab;
@@ -36,13 +33,9 @@ public class OfficePlayer : MonoBehaviour
     [Header("Sounds")]
     [SerializeField] AudioClip shootClip;
     [SerializeField] AudioClip emptyClip;
-    [SerializeField] AudioClip dashClip;
 
     Rigidbody2D body;
     Vector2 moveInput;
-    Vector2 dashDirection;
-    float dashTimer;
-    float nextDashTime;
     float nextFireTime;
 
     public PlayerHealth Health { get; private set; }
@@ -90,15 +83,7 @@ public class OfficePlayer : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (dashTimer > 0f)
-        {
-            dashTimer -= Time.fixedDeltaTime;
-            body.linearVelocity = dashDirection * dashSpeed;
-        }
-        else
-        {
-            body.linearVelocity = moveInput * moveSpeed;
-        }
+        body.linearVelocity = moveInput * moveSpeed;
     }
 
     void ReadMovement()
@@ -109,15 +94,6 @@ public class OfficePlayer : MonoBehaviour
         if (InputBindings.IsPressed(GameAction.MoveRight)) moveInput.x += 1f;
         if (InputBindings.IsPressed(GameAction.MoveLeft)) moveInput.x -= 1f;
         moveInput = Vector2.ClampMagnitude(moveInput, 1f);
-
-        bool canDash = moveInput != Vector2.zero && Time.time >= nextDashTime;
-        if (canDash && InputBindings.WasPressedThisFrame(GameAction.Dash))
-        {
-            dashDirection = moveInput.normalized;
-            dashTimer = dashTime;
-            nextDashTime = Time.time + dashCooldown;
-            UIButtonSFX.PlayClip(dashClip, 0.6f);
-        }
     }
 
     void Aim()

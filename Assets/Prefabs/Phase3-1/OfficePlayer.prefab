@@ -652,9 +652,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OfficePlayer
   moveSpeed: 5
-  dashSpeed: 14
-  dashTime: 0.16
-  dashCooldown: 0.8
   bulletPrefab: {fileID: 398856276694744113, guid: 226ec13e80c743545b63d0dc2b87db48, type: 3}
   muzzle: {fileID: 4457905603510588799}
   gunPivot: {fileID: 1731275156977142882}
@@ -667,7 +664,6 @@ MonoBehaviour:
   crosshair: {fileID: 3339235218768769445}
   shootClip: {fileID: 8300000, guid: feefa93c7a02d2e4abe109ac40fd2457, type: 3}
   emptyClip: {fileID: 8300000, guid: 63a854947f05544499c0b4d37df05b4f, type: 3}
-  dashClip: {fileID: 8300000, guid: a50e6e260a28db946a3fd5a4c7ac58ea, type: 3}
 --- !u!1 &7619635199206709384
 GameObject:
   m_ObjectHideFlags: 0
