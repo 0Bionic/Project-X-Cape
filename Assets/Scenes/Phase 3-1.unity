@@ -6047,6 +6047,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4780521821583586401, guid: faa5de9505d418d458fb99cb90c52515, type: 3}
+      propertyPath: defaultMaxAmmo
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 4780521821583586401, guid: faa5de9505d418d458fb99cb90c52515, type: 3}
+      propertyPath: retryDefaultAmmo
+      value: 24
+      objectReference: {fileID: 0}
     - target: {fileID: 5653945497849497800, guid: faa5de9505d418d458fb99cb90c52515, type: 3}
       propertyPath: m_Name
       value: Player
