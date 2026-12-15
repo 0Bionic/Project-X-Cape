@@ -17,9 +17,9 @@ using UnityEngine;
 // The view cone is shown in the game by TorchLight (yellow normally, red while chasing).
 //
 // Officers can't shoot back: their only way to stop the player is catching them.
-// Officers have health: Glorb's bullets (Phase2Bullet) call TakeDamage, and at 0 health the officer dies.
+// Officers have health: Glorb's bullets (PlayerBullet) call TakeDamage, and at 0 health the officer dies.
 [RequireComponent(typeof(PathFollower))]
-public class NiceOfficer : MonoBehaviour
+public class NiceOfficer : MonoBehaviour, IDirectionalDamageable
 {
     enum State { Patrol, Chase, Search, Catch }
 
@@ -58,7 +58,7 @@ public class NiceOfficer : MonoBehaviour
     TopDownController player;
     TorchLight torch;
     HealthBar healthBar;
-    int health;
+    float health;
 
     Vector2 guardPost;              // where we spawned
     int patrolIndex;
@@ -86,14 +86,21 @@ public class NiceOfficer : MonoBehaviour
         ChangeState(State.Patrol);
     }
 
-    // Called by Glorb's bullets (Phase2Bullet).
-    public void TakeDamage(int amount)
+    // Called by PlayerBullet, through the IDamageable interfaces from Phase 3.
+    // Officers can only be shot, so melee hits are ignored.
+    public void TakeDamage(float amount, Vector2 hitPoint, Vector2 hitDirection, bool isMelee)
+    {
+        if (!isMelee)
+            TakeDamage(amount);
+    }
+
+    public void TakeDamage(float amount)
     {
         if (health <= 0)
             return; // already dead
 
         health -= amount;
-        healthBar.SetFraction(health / (float)maxHealth); // (float) so 2/3 gives 0.67 and not 0
+        healthBar.SetFraction(health / maxHealth);
 
         if (health <= 0)
             Die();
