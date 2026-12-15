@@ -43,7 +43,6 @@ AI-generated to match the Kenney art, in `Assets/Sprites/Phase3-1/`:
 In `Assets/Sprites/Phase2Billboards/`, AI-generated:
 
 - The layout and lettering of all 16 `Billboard_*` posters.
-- `Eagle_Perched` and `Eagle_Statue`, the small eagles sitting on the boards. These are original drawings, not from the internet.
 - Elong's face on the posters is the project's own `Assets/Sprites/Phase3/Ending/Elon_Face_Detached.png`, unaltered. Its original source still needs recording (see below).
 - The lettering uses the Impact font that comes with Windows. Only the finished images are in the project, not the font file.
 
