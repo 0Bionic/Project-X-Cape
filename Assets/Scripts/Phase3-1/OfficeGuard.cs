@@ -9,6 +9,7 @@ using UnityEngine;
 //
 // The building is on high alert, so one guard spotting Glorb alerts every guard nearby.
 // Walking uses the same A* PathFollower / PathGrid / LineOfSight scripts as Phase 2.
+// The cone showing where a guard is looking is Phase 2's TorchLight, on the "Torch" child.
 // The "!" mark and the health bar are children of the prefab; this script only shows and hides them.
 [RequireComponent(typeof(PathFollower))]
 public class OfficeGuard : MonoBehaviour, IDirectionalDamageable
@@ -34,6 +35,13 @@ public class OfficeGuard : MonoBehaviour, IDirectionalDamageable
     [Tooltip("Guards within this distance are alerted too.")]
     [SerializeField, Min(0f)] float alarmRadius = 9f;
     [SerializeField, Min(0f)] float giveUpTime = 7f;
+
+    [Header("Torch")]
+    [SerializeField] TorchLight torch;
+    [Tooltip("Colour of the view cone on patrol. The 4th value (alpha) is how see-through it is.")]
+    [SerializeField] Color torchColor = new Color(1f, 0.95f, 0.6f, 0.16f);
+    [Tooltip("Colour of the view cone once the guard is alerted.")]
+    [SerializeField] Color alertTorchColor = new Color(1f, 0.2f, 0.2f, 0.22f);
 
     [Header("Shooting")]
     [SerializeField] OfficeBullet bulletPrefab;
@@ -103,6 +111,13 @@ public class OfficeGuard : MonoBehaviour, IDirectionalDamageable
             Patrol();
 
         alertMark.SetActive(state == State.Hunt);
+    }
+
+    // LateUpdate runs after every Update, so the torch uses this frame's final facing direction.
+    void LateUpdate()
+    {
+        if (state != State.Dead)
+            torch.Draw(mover.Facing, viewDistance, viewAngle, state == State.Hunt ? alertTorchColor : torchColor);
     }
 
     void Patrol()
@@ -229,6 +244,7 @@ public class OfficeGuard : MonoBehaviour, IDirectionalDamageable
         GetComponent<Collider2D>().enabled = false;
         healthBar.SetActive(false);
         alertMark.SetActive(false);
+        torch.gameObject.SetActive(false);
         animator.SetTrigger("Dead");
 
         if (dropPrefab != null)
