@@ -368,7 +368,7 @@ GameObject:
   - component: {fileID: 88649466}
   - component: {fileID: 88649464}
   m_Layer: 5
-  m_Name: Ammo
+  m_Name: Magazine
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -449,7 +449,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: 18
+  m_Text: 8
 --- !u!1 &93761886
 GameObject:
   m_ObjectHideFlags: 0
@@ -6104,14 +6104,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4780521821583586401, guid: faa5de9505d418d458fb99cb90c52515, type: 3}
-      propertyPath: defaultMaxAmmo
-      value: 8
-      objectReference: {fileID: 0}
-    - target: {fileID: 4780521821583586401, guid: faa5de9505d418d458fb99cb90c52515, type: 3}
-      propertyPath: retryDefaultAmmo
-      value: 24
-      objectReference: {fileID: 0}
     - target: {fileID: 5653945497849497800, guid: faa5de9505d418d458fb99cb90c52515, type: 3}
       propertyPath: m_Name
       value: Player
@@ -7110,6 +7102,101 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1489384244356213533, guid: e8014405f47543c49b3923ac89295346, type: 3}
   m_PrefabInstance: {fileID: 1214536018}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1214790034
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1214790035}
+  - component: {fileID: 1214790038}
+  - component: {fileID: 1214790037}
+  - component: {fileID: 1214790036}
+  m_Layer: 5
+  m_Name: Reloading
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &1214790035
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1214790034}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1660280041}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 196, y: 18}
+  m_SizeDelta: {x: 80, y: 44}
+  m_Pivot: {x: 0, y: 0}
+--- !u!114 &1214790036
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1214790034}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 0.04, g: 0.06, b: 0.12, a: 0.9}
+  m_EffectDistance: {x: 2, y: -2}
+  m_UseGraphicAlpha: 1
+--- !u!114 &1214790037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1214790034}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 0.8, b: 0.3, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_FontData:
+    m_Font: {fileID: 12800000, guid: 4d192d76dbc0b8d4a976227b2d287a24, type: 3}
+    m_FontSize: 22
+    m_FontStyle: 0
+    m_BestFit: 0
+    m_MinSize: 10
+    m_MaxSize: 40
+    m_Alignment: 3
+    m_AlignByGeometry: 0
+    m_RichText: 1
+    m_HorizontalOverflow: 1
+    m_VerticalOverflow: 1
+    m_LineSpacing: 1
+  m_Text: RELOADING...
+--- !u!222 &1214790038
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1214790034}
+  m_CullTransparentMesh: 1
 --- !u!1001 &1218377262
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8780,8 +8867,9 @@ MonoBehaviour:
   - {fileID: 986355276}
   fullHeart: {fileID: 21300000, guid: 41415ffea3d739540b619ed1a4b0f44e, type: 3}
   emptyHeart: {fileID: 21300000, guid: 663b21ac5011b6f43b8d0477e6c0d458, type: 3}
-  ammoText: {fileID: 88649466}
-  maxAmmoText: {fileID: 1784286433}
+  magazineText: {fileID: 88649466}
+  reserveText: {fileID: 1784286433}
+  reloadingLabel: {fileID: 1214790034}
   keycardIcon: {fileID: 1782553688}
   objectiveText: {fileID: 225202723}
   messageText: {fileID: 644136998}
@@ -8972,6 +9060,7 @@ RectTransform:
   - {fileID: 88649463}
   - {fileID: 1784286430}
   - {fileID: 1782553690}
+  - {fileID: 1214790035}
   m_Father: {fileID: 1639662564}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -9777,7 +9866,7 @@ GameObject:
   - component: {fileID: 1784286433}
   - component: {fileID: 1784286431}
   m_Layer: 5
-  m_Name: Max Ammo
+  m_Name: Reserve
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -9799,7 +9888,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 150, y: 16}
+  m_AnchoredPosition: {x: 128, y: 16}
   m_SizeDelta: {x: 80, y: 44}
   m_Pivot: {x: 0, y: 0}
 --- !u!114 &1784286431
@@ -9858,7 +9947,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: / 24
+  m_Text: / 10
 --- !u!1001 &1789604131
 PrefabInstance:
   m_ObjectHideFlags: 0

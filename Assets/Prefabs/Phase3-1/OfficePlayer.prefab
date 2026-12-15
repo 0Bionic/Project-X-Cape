@@ -425,6 +425,7 @@ GameObject:
   - component: {fileID: 1929861281142342202}
   - component: {fileID: 4780521821583586401}
   - component: {fileID: 7176979876109700023}
+  - component: {fileID: 3656112315688455719}
   m_Layer: 2
   m_Name: OfficePlayer
   m_TagString: Untagged
@@ -626,7 +627,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
   debugStartingHearts: 5
   retryDefaultAmmo: 18
-  defaultMaxAmmo: 24
+  defaultMaxAmmo: 32
   invulnerabilityDuration: 1.5
   flickerInterval: 0.08
   flickerMinAlpha: 0.25
@@ -652,18 +653,68 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OfficePlayer
   moveSpeed: 5
-  bulletPrefab: {fileID: 398856276694744113, guid: 226ec13e80c743545b63d0dc2b87db48, type: 3}
-  muzzle: {fileID: 4457905603510588799}
   gunPivot: {fileID: 1731275156977142882}
   gunSprite: {fileID: 3943367359222966323}
-  bulletSpeed: 16
-  bulletDamage: 1
-  fireCooldown: 0.22
   bodySprite: {fileID: 7879114315747701258}
   animator: {fileID: 1831554038927142975}
   crosshair: {fileID: 3339235218768769445}
-  shootClip: {fileID: 8300000, guid: feefa93c7a02d2e4abe109ac40fd2457, type: 3}
-  emptyClip: {fileID: 8300000, guid: 63a854947f05544499c0b4d37df05b4f, type: 3}
+--- !u!114 &3656112315688455719
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5653945497849497800}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a40bf7dd078c7fd4885c3372607e1d0e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Phase3PlayerCombat
+  meleeDamage: 0.1
+  meleeCooldown: 0.32
+  meleeReach: 0.1
+  meleeRadius: 0.2
+  meleeVertOffset: {x: 0, y: 0.1}
+  aimMeleeToMouse: 1
+  pogoBounceMultiplier: 0.92
+  allowUpSlashSingleJumpRefresh: 1
+  meleeHitstopSeconds: 0
+  meleeShakeIntensity: 0
+  slashVfxPrefab: {fileID: 0}
+  bulletPrefab: {fileID: 398856276694744113, guid: 226ec13e80c743545b63d0dc2b87db48, type: 3}
+  laserBeamPrefab: {fileID: 0}
+  firePoint: {fileID: 0}
+  magazineSize: 8
+  maxReserveAmmo: 24
+  debugStartingTotalAmmo: 18
+  reloadDuration: 0.85
+  bulletDamage: 1
+  bulletSpeed: 14
+  bulletAcceleration: 40
+  bulletMaxSpeed: 22
+  firingCooldown: 0.22
+  bulletLifetime: 2
+  muzzleOffset: 0.8
+  bulletSpriteOverride: {fileID: 0}
+  fallbackBulletScale: {x: 1.25, y: 1.25}
+  fallbackBulletColor: {r: 1, g: 0.88, b: 0.22, a: 1}
+  laserDamage: 12
+  laserSpeed: 82
+  laserCooldown: 0.11
+  laserColor: {r: 0.18, g: 0.96, b: 1, a: 1}
+  maxAlienCharge: 100000
+  chargePerMeleeHit: 18
+  chargePerPogoHit: 25
+  alienAbilityCooldown: 4
+  autoTriggerOnFullChargePogo: 0
+  alienSummonBeamObject: {fileID: 0}
+  alienSummonBeamColor: {r: 0.2, g: 1, b: 0.88, a: 0.85}
+  shootPlasmaClip: {fileID: 8300000, guid: feefa93c7a02d2e4abe109ac40fd2457, type: 3}
+  shootLaserClip: {fileID: 0}
+  meleeSlashClip: {fileID: 0}
+  pogoClangClip: {fileID: 0}
+  dryFireClip: {fileID: 8300000, guid: 63a854947f05544499c0b4d37df05b4f, type: 3}
+  reloadClip: {fileID: 8300000, guid: 1b3fd1fa6eb080e4d80ef2c27a0cb7b0, type: 3}
 --- !u!1 &7619635199206709384
 GameObject:
   m_ObjectHideFlags: 0

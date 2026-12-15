@@ -225,7 +225,8 @@ public class OfficeGuard : MonoBehaviour, IDirectionalDamageable
 
     public void TakeDamage(float damage, Vector2 hitPoint, Vector2 hitDirection, bool isMelee)
     {
-        if (state == State.Dead)
+        // Guards can only be shot, so melee hits are ignored.
+        if (state == State.Dead || isMelee)
             return;
 
         health -= damage;

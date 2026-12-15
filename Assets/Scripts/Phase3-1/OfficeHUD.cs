@@ -17,8 +17,11 @@ public class OfficeHUD : MonoBehaviour
     [SerializeField] Image[] hearts;
     [SerializeField] Sprite fullHeart;
     [SerializeField] Sprite emptyHeart;
-    [SerializeField] Text ammoText;
-    [SerializeField] Text maxAmmoText;
+    [Tooltip("Bullets in the gun.")]
+    [SerializeField] Text magazineText;
+    [Tooltip("Spare bullets.")]
+    [SerializeField] Text reserveText;
+    [SerializeField] GameObject reloadingLabel;
     [SerializeField] Image keycardIcon;
 
     [Header("Top")]
@@ -67,12 +70,9 @@ public class OfficeHUD : MonoBehaviour
             hearts[i].sprite = i < player.Health.CurrentHearts ? fullHeart : emptyHeart;
         }
 
-        PlayerProgress progress = PlayerProgress.Instance;
-        if (progress != null)
-        {
-            ammoText.text = progress.CurrentAmmo.ToString();
-            maxAmmoText.text = "/ " + progress.MaxAmmo;
-        }
+        magazineText.text = player.Combat.CurrentMag.ToString();
+        reserveText.text = "/ " + player.Combat.ReserveAmmo;
+        reloadingLabel.SetActive(player.Combat.IsReloading);
 
         keycardIcon.color = player.HasKeycard ? Color.white : new Color(0f, 0f, 0f, 0.45f);
         objectiveText.text = player.HasKeycard ? "REACH THE ELEVATOR" : "FIND THE ELEVATOR KEYCARD";

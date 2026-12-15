@@ -37,10 +37,9 @@ public class OfficePickup : MonoBehaviour
                 return true;
 
             case Kind.Ammo:
-                PlayerProgress progress = PlayerProgress.Instance;
-                if (progress == null || progress.CurrentAmmo >= progress.MaxAmmo)
+                if (player.Combat.ReserveAmmo >= player.Combat.MaxReserveAmmo)
                     return false;
-                progress.AddAmmo(amount);
+                player.Combat.AddAmmo(amount);
                 return true;
 
             default:

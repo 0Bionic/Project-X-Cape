@@ -3,26 +3,21 @@ using UnityEngine.InputSystem;
 
 // Glorb in Phase 3-1 (top-down shooter).
 //
-// Moves with the Move keys, aims with the mouse and shoots with Shoot.
+// Moves with the Move keys and aims with the mouse.
+// Shooting and reloading are done by Phase3PlayerCombat, the same component as in Phases 2 and 3-2.
 // All keys come from InputBindings, so the Controls menu works here too.
 // Hearts are handled by the same PlayerHealth component as Phase 3-2.
 // Ammo is kept in PlayerProgress, so whatever is left is carried into the boss fight.
-[RequireComponent(typeof(Rigidbody2D), typeof(PlayerHealth))]
+[RequireComponent(typeof(Rigidbody2D), typeof(PlayerHealth), typeof(Phase3PlayerCombat))]
 public class OfficePlayer : MonoBehaviour
 {
     [Header("Movement")]
     [SerializeField, Min(0f)] float moveSpeed = 5f;
 
-    [Header("Shooting")]
-    [SerializeField] PlayerBullet bulletPrefab;
-    [Tooltip("Empty child at the end of the gun. Bullets appear here.")]
-    [SerializeField] Transform muzzle;
+    [Header("Aiming")]
     [Tooltip("Child that turns to point at the mouse. The gun sprite sits on it.")]
     [SerializeField] Transform gunPivot;
     [SerializeField] SpriteRenderer gunSprite;
-    [SerializeField, Min(0.1f)] float bulletSpeed = 16f;
-    [SerializeField, Min(0.1f)] float bulletDamage = 1f;
-    [SerializeField, Min(0f)] float fireCooldown = 0.22f;
 
     [Header("Visuals")]
     [SerializeField] SpriteRenderer bodySprite;
@@ -30,15 +25,11 @@ public class OfficePlayer : MonoBehaviour
     [Tooltip("Sprite that follows the mouse pointer.")]
     [SerializeField] Transform crosshair;
 
-    [Header("Sounds")]
-    [SerializeField] AudioClip shootClip;
-    [SerializeField] AudioClip emptyClip;
-
     Rigidbody2D body;
     Vector2 moveInput;
-    float nextFireTime;
 
     public PlayerHealth Health { get; private set; }
+    public Phase3PlayerCombat Combat { get; private set; }
 
     // The keycard is kept in the Inventory singleton.
     public bool HasKeycard => Inventory.Instance != null && Inventory.Instance.HasKeycard;
@@ -47,6 +38,7 @@ public class OfficePlayer : MonoBehaviour
     {
         body = GetComponent<Rigidbody2D>();
         Health = GetComponent<PlayerHealth>();
+        Combat = GetComponent<Phase3PlayerCombat>();
     }
 
     void Start()
@@ -65,6 +57,7 @@ public class OfficePlayer : MonoBehaviour
     {
         Cursor.visible = true;
         body.linearVelocity = Vector2.zero;
+        Combat.enabled = false; // no shooting after dying or in the elevator
         if (animator != null)
             animator.SetFloat("Speed", 0f);
     }
@@ -78,9 +71,6 @@ public class OfficePlayer : MonoBehaviour
 
         ReadMovement();
         Aim();
-
-        if (InputBindings.IsPressed(GameAction.Shoot) && Time.time >= nextFireTime)
-            Shoot();
 
         animator.SetFloat("Speed", moveInput.magnitude);
 
@@ -121,25 +111,6 @@ public class OfficePlayer : MonoBehaviour
         bool left = direction.x < 0f;
         bodySprite.flipX = left;
         gunSprite.flipY = left;
-    }
-
-    void Shoot()
-    {
-        nextFireTime = Time.time + fireCooldown;
-
-        PlayerProgress progress = PlayerProgress.Instance;
-        if (progress == null || progress.CurrentAmmo <= 0)
-        {
-            UIButtonSFX.PlayClip(emptyClip, 0.7f);
-            return;
-        }
-        progress.SetCurrentAmmo(progress.CurrentAmmo - 1);
-
-        // If the gun is poking into a wall, shoot from the body so bullets can't pass through it.
-        Vector2 start = Walls.IsLineBlocked(body.position, muzzle.position) ? body.position : (Vector2)muzzle.position;
-        PlayerBullet bullet = Instantiate(bulletPrefab, start, Quaternion.identity);
-        bullet.Launch(gunPivot.right, bulletSpeed, bulletDamage, 2f, false, 0f, bulletSpeed);
-        UIButtonSFX.PlayClip(shootClip, 0.6f);
     }
 
     public void CollectKeycard()
