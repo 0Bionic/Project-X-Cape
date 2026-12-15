@@ -57,7 +57,8 @@ public class TopDownController : MonoBehaviour
 
     void Update()
     {
-        if (dead)
+        // timeScale is 0 while the game is paused.
+        if (dead || Time.timeScale == 0f)
             return;
 
         moveInput = ReadMoveInput();
