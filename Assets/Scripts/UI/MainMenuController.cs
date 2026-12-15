@@ -18,10 +18,12 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] GameObject phaseSelectPanel;
     [SerializeField] GameObject settingsPanel;
     [SerializeField] ControlsRebindPanel controlsPanel;
+    [SerializeField] AchievementsPanel achievementsPanel;
 
     [Header("Main Buttons")]
     [SerializeField] Button playButton;
     [SerializeField] Button phaseSelectButton;
+    [SerializeField] Button achievementsButton;
     [SerializeField] Button settingsButton;
     [SerializeField] Button quitButton;
 
@@ -71,6 +73,17 @@ public class MainMenuController : MonoBehaviour
             controlsPanel.gameObject.SetActive(false);
         }
 
+        if (achievementsPanel != null)
+        {
+            achievementsPanel.SetOnBack(() =>
+            {
+                achievementsPanel.gameObject.SetActive(false);
+                if (mainButtonsRoot != null)
+                    mainButtonsRoot.SetActive(true);
+            });
+            achievementsPanel.gameObject.SetActive(false);
+        }
+
         if (mainButtonsRoot != null)
             mainButtonsRoot.SetActive(true);
         if (phaseSelectPanel != null)
@@ -90,6 +103,19 @@ public class MainMenuController : MonoBehaviour
             {
                 if (mainButtonsRoot != null) mainButtonsRoot.SetActive(false);
                 if (phaseSelectPanel != null) phaseSelectPanel.SetActive(true);
+            });
+        }
+
+        if (achievementsButton != null)
+        {
+            achievementsButton.onClick.AddListener(() =>
+            {
+                if (mainButtonsRoot != null) mainButtonsRoot.SetActive(false);
+                if (achievementsPanel != null)
+                {
+                    achievementsPanel.gameObject.SetActive(true);
+                    achievementsPanel.Refresh();
+                }
             });
         }
 

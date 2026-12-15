@@ -197,6 +197,7 @@ public class OfficeGuard : MonoBehaviour, IDirectionalDamageable
     // Alerts this guard and everyone close by.
     void RaiseAlarm()
     {
+        AchievementManager.Instance?.RecordDetected();
         UIButtonSFX.PlayClip(alertClip, 0.6f);
         foreach (OfficeGuard guard in allGuards)
         {

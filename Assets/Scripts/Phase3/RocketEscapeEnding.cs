@@ -61,6 +61,7 @@ public class RocketEscapeEnding : MonoBehaviour
         if (bossAnimator != null)
             bossAnimator.enabled = false;
 
+        AchievementManager.Instance?.RecordElonDefeated();
         StartCoroutine(FacePopAndLandRoutine());
     }
 

@@ -255,6 +255,7 @@ public class BossMinion : MonoBehaviour, IDirectionalDamageable
 
         if (died)
         {
+            AchievementManager.Instance?.RecordNonElonBossKill();
             HitFeedback2D.TriggerHitstop(0.06f);
             LootDropper.DropDefaultAt(transform.position);
             Destroy(gameObject);

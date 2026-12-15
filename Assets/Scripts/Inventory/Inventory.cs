@@ -89,6 +89,7 @@ public class Inventory : MonoBehaviour
             Message += "   +1 MAX HEART";
         }
 
+        AchievementManager.Instance?.CheckBadgeAndHeartAchievements();
         Changed?.Invoke();
     }
 
@@ -110,6 +111,7 @@ public class Inventory : MonoBehaviour
     public void SetKeycard(bool hasKeycard)
     {
         HasKeycard = hasKeycard;
+        AchievementManager.Instance?.CheckBadgeAndHeartAchievements();
         Changed?.Invoke();
     }
 }

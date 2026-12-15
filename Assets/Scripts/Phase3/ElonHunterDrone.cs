@@ -232,6 +232,7 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
         if (died)
         {
             isDying = true;
+            AchievementManager.Instance?.RecordNonElonBossKill();
             StopAllCoroutines();
             if (activeSight != null)
             {

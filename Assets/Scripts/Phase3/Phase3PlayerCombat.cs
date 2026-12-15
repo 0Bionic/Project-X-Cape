@@ -371,6 +371,7 @@ public class Phase3PlayerCombat : MonoBehaviour
 
         if (landedHit)
         {
+            AchievementManager.Instance?.RecordBossMeleeHit();
             AddAlienCharge(pogoTriggered ? chargePerPogoHit : chargePerMeleeHit);
 
             if (meleeHitstopSeconds > 0f)
@@ -493,6 +494,7 @@ public class Phase3PlayerCombat : MonoBehaviour
             return;
 
         PlayerBullet bullet = Instantiate(prefab, spawnPos, Quaternion.identity);
+        AchievementManager.Instance?.RecordBossShotFired();
 
         float spd = isLaser ? laserSpeed : bulletSpeed;
         float dmg = isLaser ? laserDamage : bulletDamage;

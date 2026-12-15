@@ -108,6 +108,7 @@ public class Phase3BossHUD : MonoBehaviour
     bool isPaused;
     bool deathSequenceActive;
     bool lastSoulReadyState;
+    Coroutine achievementToastCoroutine;
 
     void Awake()
     {
@@ -361,6 +362,7 @@ public class Phase3BossHUD : MonoBehaviour
         RocketEscapeEnding.OnReadyToBoard += HandleRocketReadyToBoard;
         RocketEscapeEnding.OnRocketBoarded += HandleRocketBoarded;
         RocketEscapeEnding.OnEscapeCompleted += HandleEscapeCompleted;
+        AchievementManager.OnAchievementUnlocked += HandleAchievementUnlocked;
     }
 
     void UnsubscribeEvents()
@@ -390,6 +392,7 @@ public class Phase3BossHUD : MonoBehaviour
         RocketEscapeEnding.OnReadyToBoard -= HandleRocketReadyToBoard;
         RocketEscapeEnding.OnRocketBoarded -= HandleRocketBoarded;
         RocketEscapeEnding.OnEscapeCompleted -= HandleEscapeCompleted;
+        AchievementManager.OnAchievementUnlocked -= HandleAchievementUnlocked;
     }
 
     void RefreshInitialState()
@@ -609,6 +612,29 @@ public class Phase3BossHUD : MonoBehaviour
             deathButtonsGroup.interactable = true;
             deathButtonsGroup.blocksRaycasts = true;
         }
+    }
+
+    void HandleAchievementUnlocked(AchievementInfo info)
+    {
+        if (victoryBannerRoot == null || victoryBannerText == null)
+            return;
+        if (boss != null && boss.CurrentHealth <= 0f)
+            return;
+
+        if (achievementToastCoroutine != null)
+            StopCoroutine(achievementToastCoroutine);
+        achievementToastCoroutine = StartCoroutine(ShowAchievementToastRoutine(info));
+    }
+
+    IEnumerator ShowAchievementToastRoutine(AchievementInfo info)
+    {
+        victoryBannerRoot.SetActive(true);
+        victoryBannerText.text = "ACHIEVEMENT UNLOCKED: " + info.Title;
+        yield return new WaitForSecondsRealtime(3f);
+
+        if (boss == null || boss.CurrentHealth > 0f)
+            victoryBannerRoot.SetActive(false);
+        achievementToastCoroutine = null;
     }
 
     void ShowVictoryPrompt()

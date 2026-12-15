@@ -75,6 +75,7 @@ public class PlayerHealth : MonoBehaviour
         }
 
         OnHealthChanged?.Invoke(CurrentHearts, MaxHearts);
+        AchievementManager.Instance?.CheckBadgeAndHeartAchievements();
     }
 
     void Update()
@@ -113,6 +114,7 @@ public class PlayerHealth : MonoBehaviour
             return;
 
         CurrentHearts = Mathf.Max(0, CurrentHearts - amount);
+        AchievementManager.Instance?.RecordBossDamageTaken();
 
         if (PlayerProgress.Instance != null)
             PlayerProgress.Instance.SetCurrentHearts(CurrentHearts);
@@ -186,6 +188,7 @@ public class PlayerHealth : MonoBehaviour
         }
 
         OnHealthChanged?.Invoke(CurrentHearts, MaxHearts);
+        AchievementManager.Instance?.CheckBadgeAndHeartAchievements();
     }
 
     public void RetryCurrentPhase()

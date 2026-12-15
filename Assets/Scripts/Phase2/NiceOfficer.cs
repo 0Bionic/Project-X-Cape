@@ -163,6 +163,7 @@ public class NiceOfficer : MonoBehaviour, IDirectionalDamageable
         if (state == State.Chase || state == State.Catch)
             return;
 
+        AchievementManager.Instance?.RecordDetected();
         lastKnownPlayerPosition = playerPosition;
         ChangeState(State.Search);
     }
@@ -182,6 +183,7 @@ public class NiceOfficer : MonoBehaviour, IDirectionalDamageable
 
             case State.Chase:
                 nextRepathTime = 0f; // make a path straight away
+                AchievementManager.Instance?.RecordDetected();
                 UIButtonSFX.PlayClip(alertClip, 0.7f);
                 break;
 

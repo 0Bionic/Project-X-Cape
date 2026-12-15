@@ -8,6 +8,7 @@ using UnityEngine.UI;
 // The buttons call Resume, Retry and OpenMainMenu from their OnClick lists in the Inspector.
 public class OfficeHUD : MonoBehaviour
 {
+    static readonly int IsReadyHash = Animator.StringToHash("IsReady");
     static OfficeHUD instance;
 
     [SerializeField] OfficePlayer player;
@@ -24,6 +25,11 @@ public class OfficeHUD : MonoBehaviour
     [SerializeField] GameObject reloadingLabel;
     [SerializeField] Image keycardIcon;
 
+    [Header("Alien Charge")]
+    [SerializeField] Image soulVesselFill;
+    [SerializeField] Animator soulVesselAnimator;
+    [SerializeField] Text soulReadyBadge;
+
     [Header("Top")]
     [SerializeField] Text objectiveText;
     [SerializeField] Text messageText;
@@ -34,6 +40,22 @@ public class OfficeHUD : MonoBehaviour
     [SerializeField] GameObject deathPanel;
 
     float hideMessageTime;
+    bool lastSoulReadyState;
+
+    void OnEnable()
+    {
+        AchievementManager.OnAchievementUnlocked += HandleAchievementUnlocked;
+    }
+
+    void OnDisable()
+    {
+        AchievementManager.OnAchievementUnlocked -= HandleAchievementUnlocked;
+    }
+
+    void HandleAchievementUnlocked(AchievementInfo info)
+    {
+        Show("ACHIEVEMENT UNLOCKED: " + info.Title);
+    }
 
     void Awake()
     {
@@ -76,6 +98,29 @@ public class OfficeHUD : MonoBehaviour
 
         keycardIcon.color = player.HasKeycard ? Color.white : new Color(0f, 0f, 0f, 0.45f);
         objectiveText.text = player.HasKeycard ? "REACH THE ELEVATOR" : "FIND THE ELEVATOR KEYCARD";
+
+        if (player.Combat != null)
+        {
+            float chargeFrac = player.Combat.MaxAlienCharge > 0f
+                ? Mathf.Clamp01(player.Combat.CurrentAlienCharge / player.Combat.MaxAlienCharge)
+                : 0f;
+
+            if (soulVesselFill != null)
+                soulVesselFill.fillAmount = chargeFrac;
+
+            bool ready = player.Combat.IsAlienAbilityReady;
+            if (soulReadyBadge != null)
+            {
+                soulReadyBadge.gameObject.SetActive(chargeFrac >= 1f);
+                soulReadyBadge.text = $"[{InputBindings.GetBindingLabel(GameAction.AlienAbility)}]";
+            }
+
+            if (soulVesselAnimator != null && ready != lastSoulReadyState)
+            {
+                lastSoulReadyState = ready;
+                soulVesselAnimator.SetBool(IsReadyHash, ready);
+            }
+        }
     }
 
     // Shows a short message at the top of the screen. Other scripts call OfficeHUD.Show("...").

@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1314458340553935027}
   - component: {fileID: 1398033435592153555}
+  - component: {fileID: 800396817347346049}
   m_Layer: 0
   m_Name: PlayerProgress
   m_TagString: Untagged
@@ -48,3 +49,15 @@ MonoBehaviour:
   maxAllowedHearts: 8
   defaultMaxAmmo: 24
   defaultStartingAmmo: 18
+--- !u!114 &800396817347346049
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4456965978400008303}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55b0ece3e913b0441a1e7756161f573f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AchievementManager
