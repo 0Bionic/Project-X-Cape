@@ -73,8 +73,7 @@ public static class InputBindings
                 case BindingKind.MouseMiddle: return "MMB";
                 default:
                     if (Key == Key.Space) return "SPACE";
-                    if (Key == Key.LeftShift) return "L-SHIFT";
-                    if (Key == Key.RightShift) return "R-SHIFT";
+                    if (Key == Key.LeftShift || Key == Key.RightShift) return "SHIFT";
                     if (Key == Key.LeftCtrl) return "L-CTRL";
                     return Key.ToString().ToUpperInvariant();
             }
@@ -92,7 +91,7 @@ public static class InputBindings
         { GameAction.MoveUp, Binding.FromKey(Key.W) },
         { GameAction.MoveDown, Binding.FromKey(Key.S) },
         { GameAction.Jump, Binding.FromKey(Key.Space) },
-        { GameAction.Dash, Binding.RightMouse },
+        { GameAction.Dash, Binding.FromKey(Key.LeftShift) }, // the right Shift key works too, see CheckBinding
         { GameAction.Melee, Binding.FromKey(Key.F) },
         { GameAction.Shoot, Binding.LeftMouse },
         { GameAction.Reload, Binding.FromKey(Key.R) },
@@ -218,6 +217,15 @@ public static class InputBindings
             Keyboard kb = Keyboard.current;
             if (kb == null || b.Key == Key.None)
                 return false;
+
+            // Either Shift key counts as Shift.
+            if (b.Key == Key.LeftShift || b.Key == Key.RightShift)
+            {
+                if (wasPressedThisFrame)
+                    return kb.leftShiftKey.wasPressedThisFrame || kb.rightShiftKey.wasPressedThisFrame;
+                return kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+            }
+
             var control = kb[b.Key];
             if (control == null)
                 return false;

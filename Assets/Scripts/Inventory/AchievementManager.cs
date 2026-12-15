@@ -117,7 +117,8 @@ public class AchievementManager : MonoBehaviour
             if (visitedStealthPhase && !everDetectedInStealth &&
                 (previousScene == "Phase 3-1" || previousScene == "Phase 2"))
             {
-                Unlock(AchievementId.Undetected);
+                // Wait a moment: the boss HUD is not listening yet, so its message would be missed.
+                Invoke(nameof(UnlockUndetected), 1f);
             }
 
             // Reset boss-specific counters on fresh entry or retry.
@@ -129,6 +130,11 @@ public class AchievementManager : MonoBehaviour
 
         CheckBadgeAndHeartAchievements();
         previousScene = name;
+    }
+
+    void UnlockUndetected()
+    {
+        Unlock(AchievementId.Undetected);
     }
 
     public void ResetRunTracking()

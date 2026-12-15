@@ -193,6 +193,7 @@ public class NiceOfficer : MonoBehaviour, IDirectionalDamageable
                 break;
 
             case State.Catch:
+                AchievementManager.Instance?.RecordDetected();
                 mover.Stop();
                 if (animator != null)
                     animator.SetTrigger("Catch");

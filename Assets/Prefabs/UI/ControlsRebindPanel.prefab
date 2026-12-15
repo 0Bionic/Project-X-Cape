@@ -3406,7 +3406,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: RMB
+  m_Text: SHIFT
 --- !u!1 &7382225588576308158
 GameObject:
   m_ObjectHideFlags: 0

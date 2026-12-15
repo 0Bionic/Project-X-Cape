@@ -19855,7 +19855,7 @@ MonoBehaviour:
   spriteRenderer: {fileID: 189808864}
   playerAnimator: {fileID: 1385299304}
   hurtSource: {fileID: 1385299306}
-  additionalDashAction: {fileID: 0}
+  additionalDashAction: {fileID: 357706324828797669, guid: 96f5923ba7b459c47947ed7be2ea6806, type: 3}
   useMotionParameters: 0
   idleMotion: {fileID: 7400000, guid: 0886412d2b601e14c80a2b22e377fa8c, type: 2}
   runMotion: {fileID: 7400000, guid: 47ae118d2ba598d4b8ce72eedf749431, type: 2}
