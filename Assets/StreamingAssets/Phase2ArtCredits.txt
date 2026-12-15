@@ -1,0 +1,7 @@
+PROJECT X-CAPE - PHASE 2 ART CREDITS
+
+Eagle on the propaganda billboards: "Eagle icon vector" by Rahadian indra Putra, from Vecteezy
+https://www.vecteezy.com/vector-art/14243340
+Vecteezy Free License, attribution required. Recoloured and built into the billboard images.
+
+This file is included automatically in Unity builds through StreamingAssets. Keep it with redistributed builds.

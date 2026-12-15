@@ -28,9 +28,22 @@ AI-generated to match the Kenney art, in `Assets/Sprites/Phase3-1/`:
 
 ## Phase 2 billboards
 
-In `Assets/Sprites/Phase2Billboards/`, AI-generated for this project:
+### Downloaded
 
-- All 16 `Billboard_*` posters, `Eagle_Perched` and `Eagle_Statue`. The eagles are original drawings.
+| Asset | Author | Source | Licence | Where it is used |
+|---|---|---|---|---|
+| Eagle icon vector | Rahadian indra Putra | https://www.vecteezy.com/vector-art/14243340 | Vecteezy Free License, **credit required** | The eagle on `Billboard_02`, `05`, `06`, `08`, `11`, `13`, `14` and `15` in `Assets/Sprites/Phase2Billboards/` (recoloured) |
+
+- The credit ships with the game in `Assets/StreamingAssets/Phase2ArtCredits.txt`. Keep it there.
+- **Do not add the original SVG, or the eagle as a separate image, to this repo.** The licence does not allow sharing it as a standalone file, and this repo is public.
+- The Free License does not cover products for resale. Selling the game would need a Pro licence or a different eagle.
+
+### Made for this project
+
+In `Assets/Sprites/Phase2Billboards/`, AI-generated:
+
+- The layout and lettering of all 16 `Billboard_*` posters.
+- `Eagle_Perched` and `Eagle_Statue`, the small eagles sitting on the boards. These are original drawings, not from the internet.
 - Elong's face on the posters is the project's own `Assets/Sprites/Phase3/Ending/Elon_Face_Detached.png`, unaltered. Its original source still needs recording (see below).
 - The lettering uses the Impact font that comes with Windows. Only the finished images are in the project, not the font file.
 
@@ -44,6 +57,7 @@ In `Assets/Sprites/Phase2Billboards/`, AI-generated for this project:
 | Parallax cave background | SlashDashGamesStudio / Seetyaji | See `Assets/Backgrounds/Phase1/CREDITS.txt` | CC BY 4.0, **credit required** |
 | Free Rat Pack | Phewcumber | https://phewcumber.itch.io/rat-pack | Creator's own terms: free to use in games, no standalone redistribution, no AI training |
 | LPC bears, deer, lions and more | tapatilorenzo | https://opengameart.org/content/lpc-bears-deer-lions-and-more | CC BY 4.0, **credit required** |
+| Campfire (pixel art, animated) | ArlanTR | https://opengameart.org/content/campfire-pixel-art-animated | CC0 |
 | SpritePilot Environment Pack (`CrumblingBlock.png`) | SpritePilot | See `Assets/Sprites/CrumblingBlock.LICENSE.txt` | CC0 |
 
 ### Source not recorded yet
@@ -54,7 +68,7 @@ No source or licence was found in the project for these. Whoever added them shou
 - `Assets/Sprites/3 Dude_Monster` (Glorb)
 - `Assets/Sprites/Soldier_3` (officers and guards)
 - `Assets/Sprites/City_men_2`, `Assets/Sprites/City_men_3`
-- `Assets/Sprites/Campfire`, `Assets/Sprites/Phase1/CrashedUFO`
+- `Assets/Sprites/Phase1/CrashedUFO`
 - `Assets/Maps` and `Assets/Sprites/Buildings.png`
 - `Assets/Sprites/Elon_Musk_Car`, `ElonMinion.png`, `Elon_Rocket.png`
 - Everything in `Assets/Sprites/Phase3` and `Assets/Sprites/UI`
