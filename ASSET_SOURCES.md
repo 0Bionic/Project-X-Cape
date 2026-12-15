@@ -44,6 +44,7 @@ In `Assets/Sprites/Phase2Billboards/`, AI-generated:
 
 - The layout and lettering of all 16 `Billboard_*` posters.
 - Elong's face on the posters is the project's own `Assets/Sprites/Phase3/Ending/Elon_Face_Detached.png`, unaltered. Its original source still needs recording (see below).
+- The details added to `Phase2-roads` and `Phase2-Buildings` in `Assets/Maps/`: road markings, window reflections, brick marks and roof fittings.
 - The lettering uses the Impact font that comes with Windows. Only the finished images are in the project, not the font file.
 
 ## Rest of the project
