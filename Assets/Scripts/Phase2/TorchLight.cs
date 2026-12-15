@@ -13,6 +13,7 @@ using UnityEngine;
 //              \   |   /         (officer, end1, end2), (officer, end2, end3), ...
 //               officer
 //
+// This is on the "Torch" child of the NiceOfficer and SpaceYGuard prefabs.
 // Because the rays stop at walls, the light is cut off by buildings, the same way
 // the real check in LineOfSight.CanSee is.
 [RequireComponent(typeof(MeshFilter))]
@@ -26,18 +27,13 @@ public class TorchLight : MonoBehaviour
 
     void Awake()
     {
+        meshRenderer = GetComponent<MeshRenderer>();
+
+        // The shape has to be worked out while playing, because it changes whenever the officer
+        // moves or a wall gets in the way. Everything else (material, drawing order, position)
+        // is set on the "Torch" child of the prefab.
         mesh = new Mesh();
         GetComponent<MeshFilter>().mesh = mesh;
-
-        // "Sprites/Default" is Unity's normal sprite shader. It supports see-through colours.
-        meshRenderer = GetComponent<MeshRenderer>();
-        meshRenderer.material = new Material(Shader.Find("Sprites/Default"));
-
-        // Drawing order: roads are 0, characters are 1, buildings are 2.
-        // We use 1 like the characters, but sit slightly further from the camera,
-        // so the light is drawn on top of the road and underneath the characters.
-        meshRenderer.sortingOrder = 1;
-        transform.localPosition = new Vector3(0f, 0f, 0.01f);
     }
 
     // Rebuilds the cone. Called by NiceOfficer every frame.

@@ -73,6 +73,8 @@ public class OfficeGuard : MonoBehaviour, IDirectionalDamageable
     float nextShotTime;
     float aimTimer;
 
+    public bool IsDead => state == State.Dead;
+
     void OnEnable() { allGuards.Add(this); }
     void OnDisable() { allGuards.Remove(this); }
 
@@ -240,6 +242,8 @@ public class OfficeGuard : MonoBehaviour, IDirectionalDamageable
     void Die()
     {
         state = State.Dead;
+        if (GameStats.Instance != null)
+            GameStats.Instance.AddOfficerDefeated();
         mover.Stop();
         GetComponent<Collider2D>().enabled = false;
         healthBar.SetActive(false);

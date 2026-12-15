@@ -18,6 +18,9 @@ public class PhaseTransition : MonoBehaviour
     [Tooltip("Glorb enters the next scene with at least this many bullets. 0 = leave the ammo alone.")]
     [SerializeField, Min(0)] int minimumAmmo = 0;
 
+    [Tooltip("Fill up Glorb's hearts before the next scene.")]
+    [SerializeField] bool refillHearts = false;
+
     bool isLoading; // so touching it twice in a row doesn't load the scene twice
 
     // Unity calls this when another collider enters our trigger collider.
@@ -38,6 +41,8 @@ public class PhaseTransition : MonoBehaviour
         PlayerProgress progress = PlayerProgress.Instance;
         if (progress != null && minimumAmmo > progress.CurrentAmmo)
             progress.SetCurrentAmmo(minimumAmmo);
+        if (progress != null && refillHearts)
+            progress.SetCurrentHearts(progress.MaxHearts);
 
         SceneManager.LoadScene(sceneToLoad);
     }

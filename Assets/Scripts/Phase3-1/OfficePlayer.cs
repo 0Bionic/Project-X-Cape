@@ -39,12 +39,21 @@ public class OfficePlayer : MonoBehaviour
     float nextFireTime;
 
     public PlayerHealth Health { get; private set; }
-    public bool HasKeycard { get; private set; }
+
+    // The keycard is kept in the Inventory singleton.
+    public bool HasKeycard => Inventory.Instance != null && Inventory.Instance.HasKeycard;
 
     void Awake()
     {
         body = GetComponent<Rigidbody2D>();
         Health = GetComponent<PlayerHealth>();
+    }
+
+    void Start()
+    {
+        // The phase has just (re)started, so the keycard has to be found again.
+        if (Inventory.Instance != null)
+            Inventory.Instance.SetKeycard(false);
     }
 
     void OnEnable()
@@ -135,6 +144,7 @@ public class OfficePlayer : MonoBehaviour
 
     public void CollectKeycard()
     {
-        HasKeycard = true;
+        if (Inventory.Instance != null)
+            Inventory.Instance.SetKeycard(true);
     }
 }

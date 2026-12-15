@@ -47,6 +47,10 @@ In `Assets/Sprites/Phase2Billboards/`, AI-generated:
 - The details added to `Phase2-roads` and `Phase2-Buildings` in `Assets/Maps/`: road markings, window reflections, brick marks and roof fittings.
 - The lettering uses the Impact font that comes with Windows. Only the finished images are in the project, not the font file.
 
+## Badges
+
+The N, I, C and E badges in `Assets/Sprites/Inventory/` are AI-generated for this project. The letters use the Chakra Petch font.
+
 ## Rest of the project
 
 ### Recorded
@@ -73,6 +77,6 @@ No source or licence was found in the project for these. Whoever added them shou
 - `Assets/Sprites/Elon_Musk_Car`, `ElonMinion.png`, `Elon_Rocket.png`
 - Everything in `Assets/Sprites/Phase3` and `Assets/Sprites/UI`
 - `Assets/Fonts`: Chakra Petch and Michroma
-- `Assets/Audio/SFX`, `Assets/Audio/UI`, `Assets/Resources/Phase2Audio`
+- `Assets/Audio/SFX`, `Assets/Audio/UI`, `Assets/Audio/Phase2`
 - `Assets/Audio/Music/Boss_Fight_Bounce.mp3`, `Assets/Audio/Music/fasttheme.ogg`
 - `Assets/yo-tu-hills-looping-tune-234072.mp3`, `Assets/driken5482-retro-hurt-2-236675.mp3`

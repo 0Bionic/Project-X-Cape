@@ -10,7 +10,7 @@ using UnityEngine;
 // Patrol : walk between patrol points, or guard the spawn point and turn around now and then.
 // Chase  : run at the player. The A* path is recalculated every 'repathInterval' seconds.
 // Search : run to where the player was last seen, look around, then give up.
-// Catch  : play the attack animation and tell the player they've been caught.
+// Catch  : play the attack animation, tell the player they've been caught, pause, then go back to Search.
 //
 // Seeing the player uses LineOfSight (distance + view cone + raycast).
 // Moving uses PathFollower (A* path + animations).
@@ -25,14 +25,16 @@ public class NiceOfficer : MonoBehaviour, IDirectionalDamageable
 
     [Header("Health")]
     [SerializeField, Min(1)] int maxHealth = 3;
-    [Tooltip("How high above the officer's centre the health bar floats.")]
-    [SerializeField] float healthBarHeight = 0.25f;
+    [Tooltip("The Health Bar child of this prefab.")]
+    [SerializeField] HealthBar healthBar;
 
     [Header("Vision")]
     [SerializeField, Min(0.1f)] float viewDistance = 3f;
     [SerializeField, Range(1f, 360f)] float viewAngle = 90f;
 
     [Header("Torch Light")]
+    [Tooltip("The Torch child of this prefab.")]
+    [SerializeField] TorchLight torch;
     [Tooltip("Colour of the view cone normally. The 4th value (alpha) is how see-through it is.")]
     [SerializeField] Color torchColor = new Color(1f, 0.95f, 0.6f, 0.25f);
     [Tooltip("Colour of the view cone while chasing the player.")]
@@ -51,13 +53,18 @@ public class NiceOfficer : MonoBehaviour, IDirectionalDamageable
     [SerializeField, Min(0.05f)] float catchDistance = 0.25f;
     [Tooltip("How long to look around the last known position before going back to patrol.")]
     [SerializeField, Min(0f)] float searchTime = 4f;
+    [Tooltip("Pause after catching the player, so they can get away.")]
+    [SerializeField, Min(0f)] float catchPause = 1.5f;
+
+    [Header("Sounds")]
+    [SerializeField] AudioClip alertClip;
+    [SerializeField] AudioClip hitClip;
+    [SerializeField] AudioClip defeatedClip;
 
     State state;
     PathFollower mover;
     Animator animator;
     TopDownController player;
-    TorchLight torch;
-    HealthBar healthBar;
     float health;
 
     Vector2 guardPost;              // where we spawned
@@ -77,10 +84,8 @@ public class NiceOfficer : MonoBehaviour, IDirectionalDamageable
     {
         player = FindAnyObjectByType<TopDownController>();
         guardPost = transform.position;
-        CreateTorchLight();
 
         health = maxHealth;
-        healthBar = HealthBar.Create(transform, healthBarHeight);
         healthBar.SetFraction(1f);
 
         ChangeState(State.Patrol);
@@ -105,37 +110,34 @@ public class NiceOfficer : MonoBehaviour, IDirectionalDamageable
         if (health <= 0)
             Die();
         else
-            Phase2Audio.PlaySound("Hit", 0.7f);
+            UIButtonSFX.PlayClip(hitClip, 0.7f);
     }
 
     void Die()
     {
-        Phase2Audio.PlaySound("OfficerDown");
+        UIButtonSFX.PlayClip(defeatedClip, 1f);
+        if (GameStats.Instance != null)
+            GameStats.Instance.AddOfficerDefeated();
         Destroy(gameObject); // also removes the torch light and health bar, because they are our children
-    }
-
-    // Makes a child object that draws our view cone in the game, like a torch.
-    void CreateTorchLight()
-    {
-        GameObject torchObject = new GameObject("Torch Light");
-        torchObject.transform.SetParent(transform, false);
-        torch = torchObject.AddComponent<TorchLight>();
     }
 
     // LateUpdate runs after every Update, so the light uses this frame's final facing direction.
     void LateUpdate()
     {
-        if (torch == null)
-            return;
-
         Color color = state == State.Chase ? chaseTorchColor : torchColor;
         torch.Draw(mover.Facing, viewDistance, viewAngle, color);
     }
 
     void Update()
     {
-        if (player == null || state == State.Catch)
+        if (player == null)
             return;
+
+        if (state == State.Catch)
+        {
+            UpdateCatch();
+            return;
+        }
 
         Vector2 playerPosition = player.transform.position;
         bool seesPlayer = LineOfSight.CanSee(transform.position, mover.Facing, playerPosition, viewDistance, viewAngle);
@@ -180,7 +182,7 @@ public class NiceOfficer : MonoBehaviour, IDirectionalDamageable
 
             case State.Chase:
                 nextRepathTime = 0f; // make a path straight away
-                Phase2Audio.PlaySound("OfficerAlert", 0.7f);
+                UIButtonSFX.PlayClip(alertClip, 0.7f);
                 break;
 
             case State.Search:
@@ -192,7 +194,7 @@ public class NiceOfficer : MonoBehaviour, IDirectionalDamageable
                 mover.Stop();
                 if (animator != null)
                     animator.SetTrigger("Catch");
-                player.CaughtByOfficer();
+                player.CaughtByOfficer(transform.position);
                 break;
         }
     }
@@ -265,6 +267,17 @@ public class NiceOfficer : MonoBehaviour, IDirectionalDamageable
 
         if (searchTimer >= searchTime)
             ChangeState(State.Patrol);
+    }
+
+    // The player lost a heart but may still be alive, so carry on after a short pause.
+    void UpdateCatch()
+    {
+        waitTimer += Time.deltaTime;
+        if (waitTimer < catchPause)
+            return;
+
+        lastKnownPlayerPosition = player.transform.position;
+        ChangeState(State.Search);
     }
 
     Vector2 GetPatrolTarget()

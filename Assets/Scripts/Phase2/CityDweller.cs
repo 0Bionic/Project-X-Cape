@@ -37,10 +37,13 @@ public class CityDweller : MonoBehaviour
     [SerializeField, Min(0f)] float alertCooldown = 3f;
 
     [Header("Exclamation Mark")]
-    [Tooltip("How high above the dweller's centre the red '!' appears.")]
-    [SerializeField] float exclamationHeight = 0.45f;
+    [Tooltip("The Exclamation Mark child of this prefab. It is hidden until the dweller sees Glorb.")]
+    [SerializeField] GameObject exclamationMark;
     [Tooltip("How many seconds the red '!' stays visible.")]
     [SerializeField, Min(0.1f)] float exclamationDuration = 1f;
+
+    [Header("Sound")]
+    [SerializeField] AudioClip spottedClip;
 
     State state;
     PathFollower mover;
@@ -114,7 +117,7 @@ public class CityDweller : MonoBehaviour
                 {
                     hasSpottedPlayer = true;
                     ShowExclamationMark();
-                    Phase2Audio.PlaySound("DwellerSpotted");
+                    UIButtonSFX.PlayClip(spottedClip, 1f);
                 }
 
                 AlertNearbyOfficers();
@@ -160,30 +163,16 @@ public class CityDweller : MonoBehaviour
         return bestSpot;
     }
 
-    // Creates a red "!" above the dweller's head and deletes it after a short time.
-    // It is a child of the dweller, so it moves with them while they run away.
+    // Shows the red "!" above the dweller's head, then hides it after a short time.
     void ShowExclamationMark()
     {
-        GameObject mark = new GameObject("Exclamation Mark");
-        mark.transform.SetParent(transform);
-        mark.transform.localPosition = new Vector3(0f, exclamationHeight, 0f);
+        exclamationMark.SetActive(true);
+        Invoke(nameof(HideExclamationMark), exclamationDuration);
+    }
 
-        // TextMesh shows text in the game world (not on the UI canvas).
-        TextMesh text = mark.AddComponent<TextMesh>();
-        text.text = "!";
-        text.color = Color.red;
-        text.fontStyle = FontStyle.Bold;
-        text.anchor = TextAnchor.MiddleCenter;
-        text.fontSize = 64;          // big font size = sharp letter...
-        text.characterSize = 0.04f;  // ...scaled down to fit the small sprites
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-
-        // Draw the text with its font, and in front of the character sprites.
-        MeshRenderer textRenderer = mark.GetComponent<MeshRenderer>();
-        textRenderer.material = text.font.material;
-        textRenderer.sortingOrder = 100;
-
-        Destroy(mark, exclamationDuration);
+    void HideExclamationMark()
+    {
+        exclamationMark.SetActive(false);
     }
 
     void AlertNearbyOfficers()

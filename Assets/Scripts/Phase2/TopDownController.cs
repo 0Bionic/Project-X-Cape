@@ -1,9 +1,9 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(Animator))]
+[RequireComponent(typeof(PlayerHealth))]
 public class TopDownController : MonoBehaviour
 {
     [SerializeField, Min(0f)] float moveSpeed = 1.3f;
@@ -13,9 +13,15 @@ public class TopDownController : MonoBehaviour
     [Tooltip("Seconds between two footstep sounds while walking.")]
     [SerializeField, Min(0.05f)] float footstepInterval = 0.35f;
 
-    [Header("Retry")]
-    [Tooltip("Glorb has at least this many bullets when the phase restarts after being caught.")]
-    [SerializeField, Min(0)] int retryAmmo = 18;
+    [Header("Being Caught")]
+    [SerializeField, Min(1)] int heartsLost = 1;
+    [Tooltip("How fast and how long Glorb is pushed away from the officer.")]
+    [SerializeField, Min(0f)] float knockbackSpeed = 3f;
+    [SerializeField, Min(0f)] float knockbackTime = 0.15f;
+
+    [Header("Sounds")]
+    [SerializeField] AudioClip footstepClip;
+    [SerializeField] AudioClip caughtClip;
 
     Rigidbody2D body;
     SpriteRenderer spriteRenderer;
@@ -24,6 +30,13 @@ public class TopDownController : MonoBehaviour
     bool dead;
     bool sprinting;
     float footstepTimer;
+    PlayerHealth health;
+    Vector2 knockback;
+    float knockbackTimer;
+
+    // Used by the I badge: reach the portal without being caught.
+    // Starts as false again whenever the scene reloads.
+    public bool WasCaught { get; private set; }
 
     void Awake()
     {
@@ -36,21 +49,10 @@ public class TopDownController : MonoBehaviour
 
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         animator = GetComponent<Animator>();
+        health = GetComponent<PlayerHealth>();
 
         if (spriteRenderer != null)
             spriteRenderer.flipY = false;
-    }
-
-    void Start()
-    {
-        // Phase 1 (and the main menu) play their music on an object that survives scene changes,
-        // so it would keep playing here. Stop it, then start Phase 2's own music.
-        SceneMusicPlayer.StopMusic();
-        Phase2Audio.PlayMusic("Music");
-
-        // Remember the ammo we arrived with, so being caught can give it back.
-        if (PlayerProgress.Instance != null)
-            PlayerProgress.Instance.SnapshotPhaseEntry();
     }
 
     void Update()
@@ -71,6 +73,16 @@ public class TopDownController : MonoBehaviour
             animator.SetFloat("Speed", moveInput.magnitude);
 
         PlayFootsteps();
+        Blink();
+    }
+
+    // Flickers while PlayerHealth says we can't be hurt.
+    void Blink()
+    {
+        bool dim = health.IsInvincible && Mathf.Repeat(Time.time, 0.16f) < 0.08f;
+        Color color = spriteRenderer.color;
+        color.a = dim ? 0.3f : 1f;
+        spriteRenderer.color = color;
     }
 
     // While the player is moving, play a footstep sound every 'footstepInterval' seconds.
@@ -86,7 +98,7 @@ public class TopDownController : MonoBehaviour
         footstepTimer -= Time.deltaTime;
         if (footstepTimer <= 0f)
         {
-            Phase2Audio.PlaySound("Footstep", 0.5f);
+            UIButtonSFX.PlayClip(footstepClip, 0.5f);
 
             // Steps come twice as fast while sprinting.
             if (sprinting)
@@ -104,40 +116,58 @@ public class TopDownController : MonoBehaviour
             return;
         }
 
+        if (knockbackTimer > 0f)
+        {
+            knockbackTimer -= Time.fixedDeltaTime;
+            body.linearVelocity = knockback;
+            return;
+        }
+
         float speed = sprinting ? sprintSpeed : moveSpeed;
         body.linearVelocity = moveInput * speed;
     }
 
+    // Phase 3's MiniBoss calls this version, without a position.
     public void CaughtByOfficer()
     {
-        if (dead)
+        CaughtByOfficer(body.position);
+    }
+
+    // Costs hearts. The phase only restarts when there are none left.
+    public void CaughtByOfficer(Vector2 officerPosition)
+    {
+        if (dead || health.IsInvincible)
             return;
 
+        WasCaught = true;
+        UIButtonSFX.PlayClip(caughtClip, 1f);
+        health.TakeDamage(heartsLost, officerPosition);
+
+        if (health.IsDead)
+        {
+            Die();
+            return;
+        }
+
+        knockback = (body.position - officerPosition).normalized * knockbackSpeed;
+        knockbackTimer = knockbackTime;
+    }
+
+    void Die()
+    {
         dead = true;
         moveInput = Vector2.zero;
         body.linearVelocity = Vector2.zero;
-
-        if (animator != null)
-            animator.SetFloat("Speed", 0f);
-
-        if (spriteRenderer != null)
-            spriteRenderer.color = Color.red;
-
-        Phase2Audio.PlaySound("Caught");
-
-        // Shooting and reloading are done by Phase3PlayerCombat, the same component as in Phase 3-2.
-        Phase3PlayerCombat combat = GetComponent<Phase3PlayerCombat>();
-        if (combat != null)
-            combat.enabled = false;
+        animator.SetFloat("Speed", 0f);
+        spriteRenderer.color = Color.red;
 
         Invoke(nameof(ReloadPhase), reloadDelay);
     }
 
+    // PlayerHealth gives back the hearts and ammo, then reloads the scene.
     void ReloadPhase()
     {
-        if (PlayerProgress.Instance != null)
-            PlayerProgress.Instance.ResetForPhaseRetry(retryAmmo);
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        health.RetryCurrentPhase();
     }
 
     // True while either Shift key is held down.
