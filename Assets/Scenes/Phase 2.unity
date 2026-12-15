@@ -15353,7 +15353,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b2009015874e49cda6e0acf4d0cfa210, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::PhaseTransition
-  sceneToLoad: Phase 3-2
+  sceneToLoad: Phase 3-1
 --- !u!1 &1391040958
 GameObject:
   m_ObjectHideFlags: 0

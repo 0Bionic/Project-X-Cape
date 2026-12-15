@@ -1,0 +1,56 @@
+# Project X-Cape: Asset Sources
+
+Add a row here whenever an asset from outside the team goes into the project.
+
+## Phase 3-1 (Space-Y security office)
+
+### Downloaded
+
+| Asset | Author | Source | Licence | Where it is used |
+|---|---|---|---|---|
+| Topdown Shooter pack | Kenney (kenney.nl) | https://opengameart.org/content/topdown-shooter | CC0 | `Assets/Sprites/Phase3-1/`: all `Furniture_*`, `Prop_Plant`, `Prop_Crate`, `Prop_CrateSmall`, `Prop_KitchenCounter`, `Floor_Checker`, `Floor_Concrete`, `Floor_Wood`, `SpaceY_Walls` (cropped and rearranged; tinted in Unity) |
+| Office space tileset | no2games | https://opengameart.org/content/office-space-tileset | CC0 | `Assets/Sprites/Phase3-1/Elevator_Doors.png` (door frames cropped into one strip) |
+| Cyberpunk Moonlight Sonata (v2) | Joth | https://opengameart.org/content/cyberpunk-moonlight-sonata | CC0 | `Assets/Audio/Music/Cyberpunk_Moonlight_Sonata.mp3` |
+
+CC0 does not require credit, but it is good manners to give it.
+
+### Made for this project
+
+AI-generated to match the Kenney art, in `Assets/Sprites/Phase3-1/`:
+`Prop_ServerRack`, `Prop_CCTVWall`, `Prop_GunLocker`, `Prop_VendingMachine`, `Prop_Monitor`,
+`Prop_Keyboard`, `Prop_KeycardReader`, `Item_Keycard`, `Weapon_Pistol`, `Bullet_Guard`,
+`Floor_HazardStripe`, `Floor_SpaceYSign` (lettering uses the Michroma font).
+
+### Reused from elsewhere in the project
+
+- `Guard_Shoot.png` and `Guard_Dead.png` are copies of `Shot_1.png` and `Dead.png` from `Assets/Sprites/Soldier_3`, sliced into even frames.
+- Glorb, the guard's idle/walk/run animations, hearts, ammo and medkit icons, crosshair, hit effects, menu buttons, fonts and sound effects come from the other phases.
+
+## Rest of the project
+
+### Recorded
+
+| Asset | Author | Source | Licence |
+|---|---|---|---|
+| Parallax backgrounds: plains, snowy mountains, caves | Admurin | See `Assets/Backgrounds/Phase1/CREDITS.txt` | Creator's own terms: free to use in games, no standalone redistribution, no AI training |
+| Parallax cave background | SlashDashGamesStudio / Seetyaji | See `Assets/Backgrounds/Phase1/CREDITS.txt` | CC BY 4.0, **credit required** |
+| Free Rat Pack | Phewcumber | https://phewcumber.itch.io/rat-pack | Creator's own terms: free to use in games, no standalone redistribution, no AI training |
+| LPC bears, deer, lions and more | tapatilorenzo | https://opengameart.org/content/lpc-bears-deer-lions-and-more | CC BY 4.0, **credit required** |
+| SpritePilot Environment Pack (`CrumblingBlock.png`) | SpritePilot | See `Assets/Sprites/CrumblingBlock.LICENSE.txt` | CC0 |
+
+### Source not recorded yet
+
+No source or licence was found in the project for these. Whoever added them should fill in the details before submission.
+
+- `Assets/2D Pixel Art Platformer Biome - American Forest` (check its `ReadMe.pdf`)
+- `Assets/Sprites/3 Dude_Monster` (Glorb)
+- `Assets/Sprites/Soldier_3` (officers and guards)
+- `Assets/Sprites/City_men_2`, `Assets/Sprites/City_men_3`
+- `Assets/Sprites/Campfire`, `Assets/Sprites/Phase1/CrashedUFO`
+- `Assets/Maps` and `Assets/Sprites/Buildings.png`
+- `Assets/Sprites/Elon_Musk_Car`, `ElonMinion.png`, `Elon_Rocket.png`
+- Everything in `Assets/Sprites/Phase3` and `Assets/Sprites/UI`
+- `Assets/Fonts`: Chakra Petch and Michroma
+- `Assets/Audio/SFX`, `Assets/Audio/UI`, `Assets/Resources/Phase2Audio`
+- `Assets/Audio/Music/Boss_Fight_Bounce.mp3`, `Assets/Audio/Music/fasttheme.ogg`
+- `Assets/yo-tu-hills-looping-tune-234072.mp3`, `Assets/driken5482-retro-hurt-2-236675.mp3`

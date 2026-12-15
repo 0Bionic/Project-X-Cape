@@ -3,7 +3,7 @@ using UnityEngine.SceneManagement;
 
 // Moves the game on to the next scene when the player touches this object.
 // In Phase 1 it sits on the "Outer death shield": walking into it takes the player to Phase 2.
-// In Phase 2 it sits on the "SpaceY-Teleport": walking into it takes Glorb to Phase 3-2.
+// In Phase 2 it sits on the "SpaceY-Teleport": walking into it takes Glorb to Phase 3-1.
 //
 // How to use: put it on any object that has a Collider2D with "Is Trigger" ticked,
 // and type the name of the scene to load in the Inspector.
