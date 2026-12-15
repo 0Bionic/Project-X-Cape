@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7705864365592221908}
   - component: {fileID: 8025809635299272168}
   - component: {fileID: 8616986684304031811}
+  - component: {fileID: 2258382342906539773}
   m_Layer: 0
   m_Name: FallingSpike
   m_TagString: Untagged
@@ -136,11 +137,23 @@ MonoBehaviour:
   fallSpeed: 3
   respawnDelay: 5
   maxFallDistance: 10
-  embeddedDuration: 2
   detectionLeft: 0.5
   detectionRight: 0.5
   detectionUp: 0.25
   detectionDown: 2
+--- !u!114 &2258382342906539773
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8630911480634696393}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b82ecc18209a1c47a2b8495b10e6c9e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FallingSpikeSound
+  fallClip: {fileID: 8300000, guid: 1a02ac9bc0b264e4fb8db0732b22c4a2, type: 3}
 --- !u!1001 &7705864365592221909
 PrefabInstance:
   m_ObjectHideFlags: 0
