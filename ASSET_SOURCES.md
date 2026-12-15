@@ -2,6 +2,12 @@
 
 Add a row here whenever an asset from outside the team goes into the project.
 
+## Phase 1 (highway and bus stop)
+
+| Asset | Author | Source | Licence | Where it is used |
+|---|---|---|---|---|
+| Pixel Vehicle Pack | Kenney (kenney.nl) | https://opengameart.org/content/pixel-vehicle-pack | CC0 | `Assets/Sprites/KenneyVehicles/`: the bus, taxi, green SUV, blue car, police car and bus stop sign, all unchanged |
+
 ## Phase 3-1 (Space-Y security office)
 
 ### Downloaded
