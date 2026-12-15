@@ -15,6 +15,9 @@ public class MovingPlatform : MonoBehaviour
 
     [SerializeField, Min(0f)] float speed = 1f;
 
+    [Tooltip("Right for horizontal platforms; up for vertical platforms. Uncheck to start left or down.")]
+    [SerializeField] bool startMovingPositive = true;
+
     [Header("Horizontal")]
     [SerializeField, Min(0f)] float leftDistance = 1f;
     [SerializeField, Min(0f)] float rightDistance = 1f;
@@ -44,6 +47,7 @@ public class MovingPlatform : MonoBehaviour
             platformCollider.sharedMaterial = surfaceMaterial;
 
         origin = body.position;
+        movingPositive = startMovingPositive;
 
         body.bodyType = RigidbodyType2D.Kinematic;
         body.gravityScale = 0f;
