@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 3932671962673623153}
   - component: {fileID: -6115302610547060686}
   - component: {fileID: 6382368038224870635}
+  - component: {fileID: 7569459589902695873}
   m_Layer: 0
   m_Name: ElonRocks
   m_TagString: Untagged
@@ -171,3 +172,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ElonRockProjectile
   maxLifetime: 5
   bossBoundaryLayerName: BossBoundary
+--- !u!114 &7569459589902695873
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 204069516022767900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbf8582a4da525142b55a2b563228998, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitFeedback2D
+  materialType: 1
+  flashDuration: 0.065
+  targetRenderer: {fileID: 8608834617541045131}
+  sparkOrDropCount: 10
+  metalScrapCount: 4
+  particleSpeed: 9
+  hitSfxClip: {fileID: 0}
+  deathSfxClip: {fileID: 0}
+  whiteFlashMaterial: {fileID: 2100000, guid: e12ab6c67ffda5a4c809df034d96b9a3, type: 2}
+  organicBurstPrefab: {fileID: 7262603374635938736, guid: cdb22077ba928394fa28c53d2f36c81b, type: 3}
+  metallicBurstPrefab: {fileID: 3463852504924961288, guid: d6764d8255b3e7a42888533c308532b1, type: 3}
+  deathScrapBurstPrefab: {fileID: 416872302126735764, guid: 71ac78d785acbbb499a85b3c4d218f0e, type: 3}
+  lowHpSmokeEmitter: {fileID: 0}

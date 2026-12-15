@@ -59,12 +59,20 @@ public class PlayerHealth : MonoBehaviour
         RefreshVisualRenderer();
 
         PlayerProgress progress = PlayerProgress.EnsureExists();
-        progress.InitializeIfNeeded(debugStartingHearts, retryDefaultAmmo, defaultMaxAmmo);
-        progress.SnapshotPhaseEntry();
+        if (progress != null)
+        {
+            progress.InitializeIfNeeded(debugStartingHearts, retryDefaultAmmo, defaultMaxAmmo);
+            progress.SnapshotPhaseEntry();
 
-        MaxHearts = progress.MaxHearts;
-        CurrentHearts = Mathf.Clamp(progress.CurrentHearts, 1, MaxHearts);
-        progress.SetCurrentHearts(CurrentHearts);
+            MaxHearts = progress.MaxHearts;
+            CurrentHearts = Mathf.Clamp(progress.CurrentHearts, 1, MaxHearts);
+            progress.SetCurrentHearts(CurrentHearts);
+        }
+        else
+        {
+            MaxHearts = Mathf.Max(1, debugStartingHearts);
+            CurrentHearts = MaxHearts;
+        }
 
         OnHealthChanged?.Invoke(CurrentHearts, MaxHearts);
     }

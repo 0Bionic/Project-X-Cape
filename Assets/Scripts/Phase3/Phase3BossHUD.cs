@@ -1,20 +1,25 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class Phase3BossHUD : MonoBehaviour
 {
-    [Header("Scene References (Auto-Found if Empty)")]
+    static readonly int IsReadyHash = Animator.StringToHash("IsReady");
+    static readonly int PlayDeathHash = Animator.StringToHash("PlayDeath");
+    static readonly int ShowHash = Animator.StringToHash("Show");
+
+    static readonly Color ToggleOnColor = new Color(0.16f, 0.65f, 0.35f, 1f);
+    static readonly Color ToggleOffColor = new Color(0.32f, 0.22f, 0.24f, 1f);
+
+    [Header("Scene References")]
     [SerializeField] ElonMuskController boss;
     [SerializeField] PlayerHealth playerHealth;
     [SerializeField] Phase3PlayerCombat playerCombat;
+    [SerializeField] Volume deathPostVolume;
 
     [Header("UI Theme Fonts & Button Art")]
     [SerializeField] Font displayFont;
@@ -36,73 +41,90 @@ public class Phase3BossHUD : MonoBehaviour
     [Header("Scene Navigation")]
     [SerializeField] string mainMenuSceneName = "MainMenu";
 
-    Font uiFont;
-    Font bannerFont;
-    Canvas rootCanvas;
+    [Header("Boss Health Bar UI")]
+    [SerializeField] GameObject bossBarRoot;
+    [SerializeField] Text bossNameText;
+    [SerializeField] Image bossHealthFill;
+    [SerializeField] Image bossDamageTrailFill;
+    [SerializeField] RectTransform bossNotchRect;
 
-    // Top boss health bar
-    Text bossNameText;
-    Image bossFillBar;
-    Image bossTrailBar;
-    RectTransform bossNotchRect;
+    [Header("Player HUD UI")]
+    [SerializeField] Image heartIconPrefab;
+    [SerializeField] RectTransform heartContainer;
+    [SerializeField] List<Image> heartImages = new List<Image>();
+    [SerializeField] Image soulVesselFill;
+    [SerializeField] Image soulVesselRing;
+    [SerializeField] Animator soulVesselAnimator;
+    [SerializeField] Text soulReadyBadge;
+    [SerializeField] Text magCountText;
+    [SerializeField] Text reserveCountText;
+    [SerializeField] Text reloadStatusText;
+    [SerializeField] GameObject laserBarRoot;
+    [SerializeField] Image laserBarFill;
+    [SerializeField] Text laserBarLabel;
+
+    [Header("Victory & Mission Complete UI")]
+    [SerializeField] GameObject victoryBannerRoot;
+    [SerializeField] Text victoryBannerText;
+    [SerializeField] GameObject missionCompleteRoot;
+    [SerializeField] CanvasGroup missionCompleteGroup;
+    [SerializeField] Animator missionCompleteAnimator;
+    [SerializeField] Button winReplayButton;
+    [SerializeField] Button winMenuButton;
+
+    [Header("Pause & Settings UI")]
+    [SerializeField] GameObject pauseOverlay;
+    [SerializeField] GameObject pauseCard;
+    [SerializeField] GameObject settingsPanel;
+    [SerializeField] ControlsRebindPanel controlsPanel;
+    [SerializeField] Button resumeButton;
+    [SerializeField] Button retryButton;
+    [SerializeField] Button settingsButton;
+    [SerializeField] Button menuButton;
+    [SerializeField] Slider masterVolumeSlider;
+    [SerializeField] Slider sfxVolumeSlider;
+    [SerializeField] Slider musicVolumeSlider;
+    [SerializeField] Button fullscreenToggleButton;
+    [SerializeField] Image fullscreenToggleImage;
+    [SerializeField] Text fullscreenToggleText;
+    [SerializeField] Button screenShakeToggleButton;
+    [SerializeField] Image screenShakeToggleImage;
+    [SerializeField] Text screenShakeToggleText;
+    [SerializeField] Button openControlsButton;
+    [SerializeField] Button closeSettingsButton;
+
+    [Header("Death Overlay UI")]
+    [SerializeField] GameObject deathOverlayRoot;
+    [SerializeField] Animator deathSequenceAnimator;
+    [SerializeField] CanvasGroup deathButtonsGroup;
+    [SerializeField] Button deathRetryButton;
+    [SerializeField] Button deathMenuButton;
+
     float targetBossFill = 1f;
     float currentTrailFill = 1f;
-
-    // Bottom-left alien orb, hearts, and ammo counter
-    Image soulVesselFill;
-    Image soulVesselRing;
-    Text soulReadyBadge;
-    RectTransform heartContainer;
-    readonly List<Image> heartImages = new List<Image>();
-    Text magCountText;
-    Text reserveCountText;
-    Text reloadStatusText;
-    GameObject laserBarRoot;
-    Image laserFillBar;
     float heartShakeTimer;
     Vector2 heartContainerBasePos;
     float dryFirePulseTimer;
-
-    // Pause, settings, and rebind menus
-    GameObject pauseOverlay;
-    GameObject settingsPanel;
-    ControlsRebindPanel controlsPanel;
     bool isPaused;
-
-    // GTA-style death screen
-    GameObject deathOverlay;
-    Image deathFlashImg;
-    Image deathVignetteImg;
-    CanvasGroup deathRibbonGroup;
-    RectTransform deathRibbonRect;
-    RectTransform deathGhostRect;
-    Vector2 deathGhostBasePos;
-    Text deathBannerText;
-    CanvasGroup deathButtonsGroup;
-    RectTransform deathButtonsRect;
-    Volume deathPostVolume;
     bool deathSequenceActive;
-
-    // Victory and mission complete screens
-    GameObject victoryBanner;
-    Text victoryText;
-    GameObject missionCompleteOverlay;
-    CanvasGroup missionCompleteGroup;
-
-    static Sprite cachedWhitePixel;
-    static Sprite cachedCircleFill;
-    static Sprite cachedCircleRing;
-    static Sprite cachedVignetteSprite;
+    bool lastSoulReadyState;
 
     void Awake()
     {
         GameSettings.LoadAndApply();
         InputBindings.EnsureLoaded();
-        Font fallback = LoadBuiltinFont();
-        uiFont = uiFontOverride != null ? uiFontOverride : fallback;
-        bannerFont = displayFont != null ? displayFont : uiFont;
-        EnsureEventSystem();
-        BuildCanvasHierarchy();
+
+        if (heartContainer != null)
+            heartContainerBasePos = heartContainer.anchoredPosition;
+
+        if (deathPostVolume != null)
+        {
+            deathPostVolume.weight = 0f;
+            deathPostVolume.enabled = false;
+        }
+
+        BindUIListeners();
+        SyncSettingsUI();
     }
 
     void Start()
@@ -118,7 +140,13 @@ public class Phase3BossHUD : MonoBehaviour
     void OnDestroy()
     {
         UnsubscribeEvents();
-        CleanupDeathPostVolume();
+
+        if (deathPostVolume != null)
+        {
+            deathPostVolume.weight = 0f;
+            deathPostVolume.enabled = false;
+        }
+
         if (isPaused || deathSequenceActive)
             Time.timeScale = 1f;
     }
@@ -128,13 +156,13 @@ public class Phase3BossHUD : MonoBehaviour
         float unscaledDt = Time.unscaledDeltaTime;
 
         // Smoothly shrink the gold damage bar behind boss HP
-        if (bossTrailBar != null)
+        if (bossDamageTrailFill != null)
         {
             if (currentTrailFill > targetBossFill)
                 currentTrailFill = Mathf.MoveTowards(currentTrailFill, targetBossFill, 0.35f * Time.deltaTime);
             else
                 currentTrailFill = targetBossFill;
-            bossTrailBar.fillAmount = currentTrailFill;
+            bossDamageTrailFill.fillAmount = currentTrailFill;
         }
 
         // Shake hearts briefly when taking damage
@@ -160,26 +188,8 @@ public class Phase3BossHUD : MonoBehaviour
             magCountText.transform.localScale = new Vector3(punch, punch, 1f);
         }
 
-        // Glow the charge ring when the alien ability is ready
-        if (soulVesselRing != null && playerCombat != null)
-        {
-            if (playerCombat.IsAlienAbilityReady)
-            {
-                float pulse = 0.65f + 0.35f * Mathf.Abs(Mathf.Sin(Time.time * 6.5f));
-                soulVesselRing.color = Color.Lerp(new Color(0.28f, 0.95f, 1f, 1f), Color.white, pulse);
-            }
-            else
-            {
-                soulVesselRing.color = new Color(0.76f, 0.84f, 0.94f, 0.95f);
-            }
-        }
-
-        // Make the ghost Glorb float up and down gently
-        if (deathSequenceActive && deathGhostRect != null && deathRibbonGroup != null && deathRibbonGroup.alpha > 0.05f)
-        {
-            float bob = Mathf.Sin(Time.unscaledTime * 2.4f) * 8f;
-            deathGhostRect.anchoredPosition = deathGhostBasePos + new Vector2(0f, bob);
-        }
+        // Drive SoulVessel ReadyPulse Animator parameter
+        UpdateSoulVesselAnimator();
 
         // Pause on Esc unless rebinding a key
         Keyboard kb = Keyboard.current;
@@ -202,6 +212,126 @@ public class Phase3BossHUD : MonoBehaviour
                 SetPaused(!isPaused);
             }
         }
+    }
+
+    void BindUIListeners()
+    {
+        if (winReplayButton != null)
+            winReplayButton.onClick.AddListener(OnClickRetry);
+        if (winMenuButton != null)
+            winMenuButton.onClick.AddListener(OnClickMainMenu);
+
+        if (resumeButton != null)
+            resumeButton.onClick.AddListener(OnClickResume);
+        if (retryButton != null)
+            retryButton.onClick.AddListener(OnClickRetry);
+        if (settingsButton != null)
+        {
+            settingsButton.onClick.AddListener(() =>
+            {
+                if (settingsPanel == null)
+                    return;
+
+                bool show = !settingsPanel.activeSelf;
+                if (show)
+                    SyncSettingsUI();
+                settingsPanel.SetActive(show);
+            });
+        }
+        if (menuButton != null)
+            menuButton.onClick.AddListener(OnClickMainMenu);
+
+        if (masterVolumeSlider != null)
+            masterVolumeSlider.onValueChanged.AddListener(GameSettings.SetMasterVolume);
+        if (sfxVolumeSlider != null)
+            sfxVolumeSlider.onValueChanged.AddListener(GameSettings.SetSfxVolume);
+        if (musicVolumeSlider != null)
+            musicVolumeSlider.onValueChanged.AddListener(GameSettings.SetMusicVolume);
+
+        if (fullscreenToggleButton != null)
+        {
+            fullscreenToggleButton.onClick.AddListener(() =>
+            {
+                bool next = !GameSettings.Fullscreen;
+                GameSettings.SetFullscreen(next);
+                UpdateToggleVisual(fullscreenToggleImage, fullscreenToggleText, next);
+            });
+        }
+
+        if (screenShakeToggleButton != null)
+        {
+            screenShakeToggleButton.onClick.AddListener(() =>
+            {
+                bool next = !GameSettings.ScreenShakeEnabled;
+                GameSettings.SetScreenShake(next);
+                UpdateToggleVisual(screenShakeToggleImage, screenShakeToggleText, next);
+            });
+        }
+
+        if (openControlsButton != null)
+        {
+            openControlsButton.onClick.AddListener(() =>
+            {
+                if (settingsPanel != null) settingsPanel.SetActive(false);
+                if (controlsPanel != null) controlsPanel.gameObject.SetActive(true);
+            });
+        }
+
+        if (closeSettingsButton != null)
+        {
+            closeSettingsButton.onClick.AddListener(() =>
+            {
+                if (settingsPanel != null) settingsPanel.SetActive(false);
+            });
+        }
+
+        if (controlsPanel != null)
+        {
+            controlsPanel.SetOnBack(() =>
+            {
+                controlsPanel.gameObject.SetActive(false);
+                if (settingsPanel != null) settingsPanel.SetActive(true);
+            });
+        }
+
+        if (deathRetryButton != null)
+            deathRetryButton.onClick.AddListener(OnClickRetry);
+        if (deathMenuButton != null)
+            deathMenuButton.onClick.AddListener(OnClickMainMenu);
+    }
+
+    void SyncSettingsUI()
+    {
+        if (masterVolumeSlider != null)
+            masterVolumeSlider.SetValueWithoutNotify(GameSettings.MasterVolume);
+        if (sfxVolumeSlider != null)
+            sfxVolumeSlider.SetValueWithoutNotify(GameSettings.SfxVolume);
+        if (musicVolumeSlider != null)
+            musicVolumeSlider.SetValueWithoutNotify(GameSettings.MusicVolume);
+
+        UpdateToggleVisual(fullscreenToggleImage, fullscreenToggleText, GameSettings.Fullscreen);
+        UpdateToggleVisual(screenShakeToggleImage, screenShakeToggleText, GameSettings.ScreenShakeEnabled);
+    }
+
+    static void UpdateToggleVisual(Image bg, Text label, bool isOn)
+    {
+        if (label != null)
+            label.text = isOn ? "ON" : "OFF";
+        if (bg != null)
+            bg.color = isOn ? ToggleOnColor : ToggleOffColor;
+    }
+
+    void UpdateSoulVesselAnimator(bool force = false)
+    {
+        if (soulVesselAnimator == null || playerCombat == null)
+            return;
+
+        bool ready = playerCombat.IsAlienAbilityReady;
+        if (!force && ready == lastSoulReadyState)
+            return;
+
+        lastSoulReadyState = ready;
+        soulVesselAnimator.SetBool(IsReadyHash, ready);
     }
 
     void SubscribeEvents()
@@ -279,6 +409,7 @@ public class Phase3BossHUD : MonoBehaviour
             HandleMagAmmoChanged(playerCombat.CurrentMag, playerCombat.MagazineSize, playerCombat.ReserveAmmo, playerCombat.IsReloading);
             HandleAlienChargeChanged(playerCombat.CurrentAlienCharge, playerCombat.MaxAlienCharge);
             HandleLaserTimerChanged(0f, 1f);
+            UpdateSoulVesselAnimator(force: true);
         }
 
         RefreshDynamicKeyBadges();
@@ -290,13 +421,24 @@ public class Phase3BossHUD : MonoBehaviour
             soulReadyBadge.text = $"[{InputBindings.GetBindingLabel(GameAction.AlienAbility)}]";
     }
 
+    void PositionStageNotch(float thresholdPercent)
+    {
+        if (bossNotchRect == null)
+            return;
+
+        float x = Mathf.Clamp01(thresholdPercent);
+        bossNotchRect.anchorMin = new Vector2(x, 0f);
+        bossNotchRect.anchorMax = new Vector2(x, 1f);
+        bossNotchRect.anchoredPosition = Vector2.zero;
+    }
+
     // HUD event handlers
 
     void HandleBossHealthChanged(float current, float max)
     {
         targetBossFill = max > 0f ? Mathf.Clamp01(current / max) : 0f;
-        if (bossFillBar != null)
-            bossFillBar.fillAmount = targetBossFill;
+        if (bossHealthFill != null)
+            bossHealthFill.fillAmount = targetBossFill;
     }
 
     void HandleBossStageChanged(ElonMuskController.BossStage stage)
@@ -310,8 +452,8 @@ public class Phase3BossHUD : MonoBehaviour
                     break;
                 case ElonMuskController.BossStage.RocketMode:
                     bossNameText.text = "ELON MUSK — SPACEY ROCKET";
-                    if (bossFillBar != null)
-                        bossFillBar.color = new Color(1f, 0.38f, 0.12f, 1f);
+                    if (bossHealthFill != null)
+                        bossHealthFill.color = new Color(1f, 0.38f, 0.12f, 1f);
                     break;
                 case ElonMuskController.BossStage.Defeated:
                     bossNameText.text = "ELON MUSK — DEFEATED";
@@ -372,6 +514,8 @@ public class Phase3BossHUD : MonoBehaviour
 
         if (soulReadyBadge != null)
             soulReadyBadge.gameObject.SetActive(frac >= 1f);
+
+        UpdateSoulVesselAnimator();
     }
 
     void HandleLaserTimerChanged(float remaining, float total)
@@ -381,8 +525,8 @@ public class Phase3BossHUD : MonoBehaviour
 
         bool active = remaining > 0f;
         laserBarRoot.SetActive(active);
-        if (active && laserFillBar != null)
-            laserFillBar.fillAmount = Mathf.Clamp01(remaining / Mathf.Max(0.01f, total));
+        if (active && laserBarFill != null)
+            laserBarFill.fillAmount = Mathf.Clamp01(remaining / Mathf.Max(0.01f, total));
     }
 
     void HandlePlayerDied()
@@ -394,29 +538,35 @@ public class Phase3BossHUD : MonoBehaviour
         StartCoroutine(GtaSinglePulseDeathRoutine());
     }
 
-    // Slow-mo death effect, then ghost Glorb and YOU DIED, then buttons
+    // Thin unscaled coroutine for gameplay-coupled death effects while GtaDeathSequence Animator plays UI motion
     IEnumerator GtaSinglePulseDeathRoutine()
     {
         deathSequenceActive = true;
-        if (deathOverlay != null)
-            deathOverlay.SetActive(true);
+        if (deathOverlayRoot != null)
+            deathOverlayRoot.SetActive(true);
 
-        if (deathRibbonGroup != null) deathRibbonGroup.alpha = 0f;
         if (deathButtonsGroup != null)
         {
-            deathButtonsGroup.alpha = 0f;
             deathButtonsGroup.interactable = false;
             deathButtonsGroup.blocksRaycasts = false;
         }
-        if (deathVignetteImg != null)
-            deathVignetteImg.color = new Color(0f, 0f, 0f, 0f);
 
-        CreateDeathPostVolume();
+        if (deathSequenceAnimator != null)
+        {
+            deathSequenceAnimator.Rebind();
+            deathSequenceAnimator.Update(0f);
+            deathSequenceAnimator.ResetTrigger(PlayDeathHash);
+            deathSequenceAnimator.SetTrigger(PlayDeathHash);
+        }
 
-        // Step 1: quick flash, slow-mo, grayscale, and slight zoom
+        if (deathPostVolume != null)
+        {
+            deathPostVolume.weight = 0f;
+            deathPostVolume.enabled = true;
+        }
+
+        // Step 1: slow-mo, grayscale volume ramp, and slight camera zoom
         Time.timeScale = 0.16f;
-        if (deathFlashImg != null)
-            deathFlashImg.color = new Color(0.92f, 0.96f, 1f, 0.55f);
 
         Camera cam = Camera.main;
         float startCamSize = cam != null && cam.orthographic ? cam.orthographicSize : 10.5f;
@@ -430,17 +580,8 @@ public class Phase3BossHUD : MonoBehaviour
             float t = Mathf.Clamp01(beat1Elapsed / beat1Duration);
             float easeOut = 1f - (1f - t) * (1f - t);
 
-            if (deathFlashImg != null)
-            {
-                float flashAlpha = Mathf.Lerp(0.55f, 0f, Mathf.Clamp01(beat1Elapsed / 0.18f));
-                deathFlashImg.color = new Color(0.92f, 0.96f, 1f, flashAlpha);
-            }
-
             if (deathPostVolume != null)
                 deathPostVolume.weight = Mathf.Clamp01(beat1Elapsed / 0.25f);
-
-            if (deathVignetteImg != null)
-                deathVignetteImg.color = new Color(0f, 0f, 0f, Mathf.Lerp(0f, 0.62f, easeOut));
 
             if (cam != null && cam.orthographic)
                 cam.orthographicSize = Mathf.Lerp(startCamSize, targetCamSize, easeOut);
@@ -448,174 +589,70 @@ public class Phase3BossHUD : MonoBehaviour
             yield return null;
         }
 
-        // Step 2: show dark bar, ghost Glorb, and YOU DIED
+        if (deathPostVolume != null)
+            deathPostVolume.weight = 1f;
+        if (cam != null && cam.orthographic)
+            cam.orthographicSize = targetCamSize;
+
+        // Step 2: banner slam audio cue and unscaled hold while Animator plays slam + text drift
         if (gtaDeathBannerClip != null)
             UIButtonSFX.PlayClip(gtaDeathBannerClip, 1f);
 
-        if (deathFlashImg != null)
-            deathFlashImg.color = new Color(1f, 1f, 1f, 0.22f);
+        const float slamAndHoldDuration = 0.16f + 1.55f;
+        yield return new WaitForSecondsRealtime(slamAndHoldDuration);
 
-        if (deathRibbonGroup != null)
-            deathRibbonGroup.alpha = 1f;
-
-        if (deathBannerText != null)
-            deathBannerText.transform.localScale = Vector3.one * 1.18f;
-        if (deathGhostRect != null)
-            deathGhostRect.localScale = Vector3.one * 1.16f;
-
-        float slamElapsed = 0f;
-        const float slamDuration = 0.16f;
-        while (slamElapsed < slamDuration)
-        {
-            slamElapsed += Time.unscaledDeltaTime;
-            float t = Mathf.Clamp01(slamElapsed / slamDuration);
-            float easeOut = 1f - (1f - t) * (1f - t);
-
-            if (deathFlashImg != null)
-                deathFlashImg.color = new Color(1f, 1f, 1f, Mathf.Lerp(0.22f, 0f, t));
-
-            float scale = Mathf.Lerp(1.18f, 1.0f, easeOut);
-            if (deathBannerText != null)
-                deathBannerText.transform.localScale = Vector3.one * scale;
-            if (deathGhostRect != null)
-                deathGhostRect.localScale = Vector3.one * Mathf.Lerp(1.16f, 1.0f, easeOut);
-
-            yield return null;
-        }
-
-        if (deathFlashImg != null)
-            deathFlashImg.color = Color.clear;
-
-        // Pause briefly before showing buttons
-        float holdElapsed = 0f;
-        const float holdDuration = 1.55f;
-        while (holdElapsed < holdDuration)
-        {
-            holdElapsed += Time.unscaledDeltaTime;
-            float t = Mathf.Clamp01(holdElapsed / holdDuration);
-            float drift = Mathf.Lerp(1.0f, 1.035f, t);
-            if (deathBannerText != null)
-                deathBannerText.transform.localScale = Vector3.one * drift;
-            yield return null;
-        }
-
+        // Step 3: freeze gameplay and enable Restart / Main Menu interaction as buttons fade in
         Time.timeScale = 0f;
 
-        // Step 3: fade in Restart and Main Menu buttons
         if (deathButtonsGroup != null)
         {
             deathButtonsGroup.interactable = true;
             deathButtonsGroup.blocksRaycasts = true;
-            Vector2 targetPos = new Vector2(0f, -195f);
-            Vector2 startPos = targetPos + new Vector2(0f, -18f);
-
-            float btnElapsed = 0f;
-            const float btnDuration = 0.38f;
-            while (btnElapsed < btnDuration)
-            {
-                btnElapsed += Time.unscaledDeltaTime;
-                float t = Mathf.Clamp01(btnElapsed / btnDuration);
-                float ease = 1f - (1f - t) * (1f - t);
-                deathButtonsGroup.alpha = ease;
-                if (deathButtonsRect != null)
-                    deathButtonsRect.anchoredPosition = Vector2.Lerp(startPos, targetPos, ease);
-                yield return null;
-            }
-            deathButtonsGroup.alpha = 1f;
-            if (deathButtonsRect != null)
-                deathButtonsRect.anchoredPosition = targetPos;
-        }
-    }
-
-    void CreateDeathPostVolume()
-    {
-        CleanupDeathPostVolume();
-
-        Camera cam = Camera.main;
-        if (cam != null)
-        {
-            UniversalAdditionalCameraData camData = cam.GetComponent<UniversalAdditionalCameraData>();
-            if (camData != null)
-                camData.renderPostProcessing = true;
-        }
-
-        GameObject volObj = new GameObject("DeathGrayscaleVolume");
-        deathPostVolume = volObj.AddComponent<Volume>();
-        deathPostVolume.isGlobal = true;
-        deathPostVolume.priority = 100f;
-        deathPostVolume.weight = 0f;
-
-        VolumeProfile profile = ScriptableObject.CreateInstance<VolumeProfile>();
-        ColorAdjustments colorAdj = profile.Add<ColorAdjustments>(true);
-        colorAdj.saturation.Override(-94f);
-        colorAdj.contrast.Override(18f);
-        colorAdj.postExposure.Override(-0.32f);
-
-        Vignette vig = profile.Add<Vignette>(true);
-        vig.intensity.Override(0.42f);
-        vig.smoothness.Override(0.45f);
-        vig.color.Override(Color.black);
-
-        deathPostVolume.profile = profile;
-    }
-
-    void CleanupDeathPostVolume()
-    {
-        if (deathPostVolume != null)
-        {
-            if (deathPostVolume.profile != null)
-                Destroy(deathPostVolume.profile);
-            Destroy(deathPostVolume.gameObject);
-            deathPostVolume = null;
         }
     }
 
     void ShowVictoryPrompt()
     {
-        if (victoryBanner != null)
-            victoryBanner.SetActive(true);
-        if (victoryText != null)
-            victoryText.text = "ELON DEFEATED! STAND CLEAR — ROCKET LANDING...";
+        if (victoryBannerRoot != null)
+            victoryBannerRoot.SetActive(true);
+        if (victoryBannerText != null)
+            victoryBannerText.text = "ELON DEFEATED! STAND CLEAR — ROCKET LANDING...";
     }
 
     void HandleRocketReadyToBoard()
     {
-        if (victoryBanner != null)
-            victoryBanner.SetActive(true);
-        if (victoryText != null)
-            victoryText.text = $"WALK TO THE SPACEY ROCKET & PRESS [{InputBindings.GetBindingLabel(GameAction.Interact)}] TO ESCAPE!";
+        if (victoryBannerRoot != null)
+            victoryBannerRoot.SetActive(true);
+        if (victoryBannerText != null)
+            victoryBannerText.text = $"WALK TO THE SPACEY ROCKET & PRESS [{InputBindings.GetBindingLabel(GameAction.Interact)}] TO ESCAPE!";
     }
 
     void HandleRocketBoarded()
     {
-        if (victoryBanner != null)
-            victoryBanner.SetActive(false);
+        if (victoryBannerRoot != null)
+            victoryBannerRoot.SetActive(false);
     }
 
     void HandleEscapeCompleted()
     {
-        StartCoroutine(ShowMissionCompleteRoutine());
-    }
+        if (missionCompleteRoot == null)
+            return;
 
-    IEnumerator ShowMissionCompleteRoutine()
-    {
-        if (missionCompleteOverlay == null || missionCompleteGroup == null)
-            yield break;
-
-        missionCompleteOverlay.SetActive(true);
-        missionCompleteGroup.alpha = 0f;
-        missionCompleteGroup.interactable = true;
-        missionCompleteGroup.blocksRaycasts = true;
-
-        float elapsed = 0f;
-        const float dur = 0.85f;
-        while (elapsed < dur)
+        missionCompleteRoot.SetActive(true);
+        if (missionCompleteGroup != null)
         {
-            elapsed += Time.unscaledDeltaTime;
-            missionCompleteGroup.alpha = Mathf.Clamp01(elapsed / dur);
-            yield return null;
+            missionCompleteGroup.alpha = 0f;
+            missionCompleteGroup.interactable = true;
+            missionCompleteGroup.blocksRaycasts = true;
         }
-        missionCompleteGroup.alpha = 1f;
+
+        if (missionCompleteAnimator != null)
+        {
+            missionCompleteAnimator.Rebind();
+            missionCompleteAnimator.Update(0f);
+            missionCompleteAnimator.ResetTrigger(ShowHash);
+            missionCompleteAnimator.SetTrigger(ShowHash);
+        }
     }
 
     public void SetPaused(bool paused)
@@ -628,7 +665,12 @@ public class Phase3BossHUD : MonoBehaviour
 
         if (pauseOverlay != null)
             pauseOverlay.SetActive(isPaused);
-        if (!isPaused)
+        if (isPaused)
+        {
+            if (pauseCard != null) pauseCard.SetActive(true);
+            SyncSettingsUI();
+        }
+        else
         {
             if (settingsPanel != null) settingsPanel.SetActive(false);
             if (controlsPanel != null) controlsPanel.gameObject.SetActive(false);
@@ -660,732 +702,46 @@ public class Phase3BossHUD : MonoBehaviour
             Debug.LogWarning($"[Phase3BossHUD] Scene '{mainMenuSceneName}' is not in Build Settings.");
     }
 
-    // Build HUD elements
-
-    void BuildCanvasHierarchy()
-    {
-        GameObject canvasObj = new GameObject("Phase3BossHUD_Canvas");
-        canvasObj.transform.SetParent(transform, false);
-
-        rootCanvas = canvasObj.AddComponent<Canvas>();
-        rootCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        rootCanvas.sortingOrder = 50;
-
-        CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
-
-        canvasObj.AddComponent<GraphicRaycaster>();
-
-        BuildTopMiddleBossBar(canvasObj.transform);
-        BuildHollowKnightBottomLeftHUD(canvasObj.transform);
-        BuildVictoryBanner(canvasObj.transform);
-        BuildMissionCompleteOverlay(canvasObj.transform);
-        BuildPauseAndSettingsOverlay(canvasObj.transform);
-        BuildGtaDeathOverlay(canvasObj.transform);
-    }
-
-    void BuildTopMiddleBossBar(Transform parent)
-    {
-        RectTransform root = CreateRect("BossBar_TopMiddle", parent, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(820f, 64f));
-
-        bossNameText = CreateText("BossName", root, "ELON MUSK — SPACEY CEO", 24, TextAnchor.MiddleCenter, new Color(0.98f, 0.94f, 0.86f));
-        bossNameText.fontStyle = FontStyle.Bold;
-        AddShadow(bossNameText.gameObject);
-        RectTransform nameRect = bossNameText.rectTransform;
-        nameRect.anchorMin = new Vector2(0f, 0.52f);
-        nameRect.anchorMax = new Vector2(1f, 1f);
-        nameRect.offsetMin = Vector2.zero;
-        nameRect.offsetMax = Vector2.zero;
-
-        RectTransform barBg = CreateRect("BarFrame", root, new Vector2(0f, 0f), new Vector2(1f, 0.44f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-        barBg.offsetMin = Vector2.zero;
-        barBg.offsetMax = Vector2.zero;
-        Image bgImg = barBg.gameObject.AddComponent<Image>();
-        bgImg.sprite = GetWhiteSprite();
-        bgImg.color = new Color(0.06f, 0.06f, 0.09f, 0.86f);
-
-        bossTrailBar = CreateFillImage("DamageTrailBar", barBg, new Color(1f, 0.86f, 0.35f, 0.9f), 3f);
-        bossFillBar = CreateFillImage("HealthFillBar", barBg, new Color(0.86f, 0.14f, 0.18f, 1f), 3f);
-
-        bossNotchRect = CreateRect("Stage2Notch", barBg, new Vector2(0.55f, 0f), new Vector2(0.55f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4f, 8f));
-        Image notchImg = bossNotchRect.gameObject.AddComponent<Image>();
-        notchImg.sprite = GetWhiteSprite();
-        notchImg.color = new Color(1f, 0.96f, 0.72f, 0.95f);
-    }
-
-    void PositionStageNotch(float thresholdPercent)
-    {
-        if (bossNotchRect == null)
-            return;
-
-        float x = Mathf.Clamp01(thresholdPercent);
-        bossNotchRect.anchorMin = new Vector2(x, 0f);
-        bossNotchRect.anchorMax = new Vector2(x, 1f);
-        bossNotchRect.anchoredPosition = Vector2.zero;
-    }
-
-    void BuildHollowKnightBottomLeftHUD(Transform parent)
-    {
-        RectTransform cluster = CreateRect("GlorbHUD_BottomLeft", parent, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(34f, 28f), new Vector2(520f, 132f));
-
-        // Alien charge circle on the left
-        RectTransform orbRoot = CreateRect("AlienSoulVessel", cluster, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 4f), new Vector2(98f, 98f));
-
-        // Mask keeps the charge fill inside the circle
-        Image orbMaskBg = orbRoot.gameObject.AddComponent<Image>();
-        orbMaskBg.sprite = GetCircleFillSprite();
-        orbMaskBg.color = new Color(0.05f, 0.08f, 0.13f, 0.88f);
-        Mask orbMask = orbRoot.gameObject.AddComponent<Mask>();
-        orbMask.showMaskGraphic = true;
-
-        // Blue energy fill inside the orb
-        RectTransform liquidRect = CreateRect("SoulLiquid", orbRoot, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-        liquidRect.offsetMin = new Vector2(6f, 6f);
-        liquidRect.offsetMax = new Vector2(-6f, -6f);
-        soulVesselFill = liquidRect.gameObject.AddComponent<Image>();
-        soulVesselFill.sprite = GetCircleFillSprite();
-        soulVesselFill.color = new Color(0.18f, 0.92f, 1f, 0.96f);
-        soulVesselFill.type = Image.Type.Filled;
-        soulVesselFill.fillMethod = Image.FillMethod.Vertical;
-        soulVesselFill.fillOrigin = (int)Image.OriginVertical.Bottom;
-        soulVesselFill.fillAmount = 0f;
-
-        // Outer ring around the charge orb
-        RectTransform ringRect = CreateRect("SoulVesselBezel", cluster, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-3f, 4f), new Vector2(104f, 104f));
-        soulVesselRing = ringRect.gameObject.AddComponent<Image>();
-        soulVesselRing.sprite = GetCircleRingSprite();
-        soulVesselRing.color = new Color(0.76f, 0.84f, 0.94f, 0.95f);
-        AddShadow(ringRect.gameObject);
-
-        // Shows the ability key when charge is full
-        soulReadyBadge = CreateText("SoulReadyBadge", cluster, "[Q]", 18, TextAnchor.MiddleCenter, new Color(0.45f, 1f, 1f));
-        soulReadyBadge.fontStyle = FontStyle.Bold;
-        AddShadow(soulReadyBadge.gameObject);
-        soulReadyBadge.rectTransform.anchorMin = new Vector2(0f, 0f);
-        soulReadyBadge.rectTransform.anchorMax = new Vector2(0f, 0f);
-        soulReadyBadge.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        soulReadyBadge.rectTransform.anchoredPosition = new Vector2(49f, 4f);
-        soulReadyBadge.rectTransform.sizeDelta = new Vector2(88f, 26f);
-        soulReadyBadge.gameObject.SetActive(false);
-
-        // Health hearts row
-        heartContainer = CreateRect("FloatingHeartsRow", cluster, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(118f, -12f), new Vector2(-118f, 48f));
-        heartContainerBasePos = heartContainer.anchoredPosition;
-        HorizontalLayoutGroup hlg = heartContainer.gameObject.AddComponent<HorizontalLayoutGroup>();
-        hlg.spacing = 9f;
-        hlg.childControlWidth = false;
-        hlg.childControlHeight = false;
-        hlg.childForceExpandWidth = false;
-        hlg.childForceExpandHeight = false;
-
-        // Magazine and reserve ammo numbers
-        RectTransform ammoGroup = CreateRect("MagazineCounterGroup", cluster, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(118f, 10f), new Vector2(280f, 60f));
-
-        // Small ammo icon
-        if (ammoIconSpriteOverride != null)
-        {
-            RectTransform iconRect = CreateRect("AmmoIcon", ammoGroup, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, -2f), new Vector2(36f, 36f));
-            Image iconImg = iconRect.gameObject.AddComponent<Image>();
-            iconImg.sprite = ammoIconSpriteOverride;
-            iconImg.preserveAspect = true;
-            AddShadow(iconRect.gameObject);
-        }
-
-        float textOffsetX = ammoIconSpriteOverride != null ? 42f : 0f;
-
-        // Big number for bullets left in magazine
-        magCountText = CreateText("MagCount", ammoGroup, "8", 48, TextAnchor.LowerLeft, Color.white);
-        magCountText.fontStyle = FontStyle.Bold;
-        AddShadow(magCountText.gameObject);
-        magCountText.rectTransform.anchorMin = new Vector2(0f, 0f);
-        magCountText.rectTransform.anchorMax = new Vector2(0f, 1f);
-        magCountText.rectTransform.pivot = new Vector2(0f, 0.5f);
-        magCountText.rectTransform.anchoredPosition = new Vector2(textOffsetX, 0f);
-        magCountText.rectTransform.sizeDelta = new Vector2(74f, 0f);
-
-        // Smaller reserve ammo count
-        reserveCountText = CreateText("ReserveCount", ammoGroup, "/ 16", 22, TextAnchor.LowerLeft, new Color(0.68f, 0.72f, 0.78f, 0.85f));
-        reserveCountText.fontStyle = FontStyle.Bold;
-        AddShadow(reserveCountText.gameObject);
-        reserveCountText.rectTransform.anchorMin = new Vector2(0f, 0f);
-        reserveCountText.rectTransform.anchorMax = new Vector2(0f, 0.65f);
-        reserveCountText.rectTransform.pivot = new Vector2(0f, 0f);
-        reserveCountText.rectTransform.anchoredPosition = new Vector2(textOffsetX + 66f, 4f);
-        reserveCountText.rectTransform.sizeDelta = new Vector2(110f, 30f);
-
-        // Shows reloading text
-        reloadStatusText = CreateText("ReloadStatus", ammoGroup, "RELOADING...", 16, TextAnchor.MiddleLeft, new Color(1f, 0.82f, 0.25f));
-        reloadStatusText.fontStyle = FontStyle.Bold;
-        AddShadow(reloadStatusText.gameObject);
-        reloadStatusText.rectTransform.anchorMin = new Vector2(0f, 0.55f);
-        reloadStatusText.rectTransform.anchorMax = new Vector2(1f, 1f);
-        reloadStatusText.rectTransform.anchoredPosition = new Vector2(textOffsetX + 66f, 2f);
-        reloadStatusText.rectTransform.sizeDelta = Vector2.zero;
-        reloadStatusText.gameObject.SetActive(false);
-
-        // Timer bar when temporary laser blaster is active
-        RectTransform laserRoot = CreateRect("LaserBlasterBar", cluster, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(0f, 12f), new Vector2(310f, 26f));
-        laserBarRoot = laserRoot.gameObject;
-        laserRoot.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.12f, 0.18f, 0.85f);
-        laserFillBar = CreateFillImage("LaserFill", laserRoot, new Color(0.2f, 1f, 0.95f, 1f), 2f);
-        Text laserLbl = CreateText("LaserLabel", laserRoot, "LASER BLASTER ACTIVE", 15, TextAnchor.MiddleCenter, Color.white);
-        laserLbl.fontStyle = FontStyle.Bold;
-        StretchFull(laserLbl.rectTransform);
-        laserBarRoot.SetActive(false);
-    }
-
-    void BuildVictoryBanner(Transform parent)
-    {
-        RectTransform rect = CreateRect("VictoryBanner", parent, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -104f), new Vector2(820f, 56f));
-        victoryBanner = rect.gameObject;
-        rect.gameObject.AddComponent<Image>().color = new Color(0.08f, 0.25f, 0.14f, 0.88f);
-        victoryText = CreateText("VictoryText", rect, "ELON DEFEATED!", 24, TextAnchor.MiddleCenter, new Color(0.75f, 1f, 0.72f));
-        victoryText.fontStyle = FontStyle.Bold;
-        StretchFull(victoryText.rectTransform);
-        victoryBanner.SetActive(false);
-    }
-
-    void BuildMissionCompleteOverlay(Transform parent)
-    {
-        RectTransform overlay = CreateRect("MissionCompleteOverlay", parent, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-        overlay.offsetMin = Vector2.zero;
-        overlay.offsetMax = Vector2.zero;
-        missionCompleteOverlay = overlay.gameObject;
-        missionCompleteGroup = overlay.gameObject.AddComponent<CanvasGroup>();
-        overlay.gameObject.AddComponent<Image>().color = new Color(0.03f, 0.05f, 0.11f, 0.86f);
-
-        Text heading = CreateText("MissionTitle", overlay, "MISSION COMPLETE!", 74, TextAnchor.MiddleCenter, new Color(0.28f, 0.96f, 0.85f));
-        heading.fontStyle = FontStyle.Bold;
-        AddShadow(heading.gameObject);
-        heading.rectTransform.anchorMin = new Vector2(0.5f, 0.62f);
-        heading.rectTransform.anchorMax = new Vector2(0.5f, 0.78f);
-        heading.rectTransform.sizeDelta = new Vector2(1100f, 110f);
-        heading.rectTransform.anchoredPosition = Vector2.zero;
-
-        Text sub = CreateText("MissionSub", overlay, "GLORB HIJACKED ELON'S ROCKET AND ESCAPED TO SPACE!", 28, TextAnchor.MiddleCenter, Color.white);
-        sub.fontStyle = FontStyle.Bold;
-        sub.rectTransform.anchorMin = new Vector2(0.5f, 0.50f);
-        sub.rectTransform.anchorMax = new Vector2(0.5f, 0.60f);
-        sub.rectTransform.sizeDelta = new Vector2(1050f, 60f);
-        sub.rectTransform.anchoredPosition = Vector2.zero;
-
-        CreateMenuButton("WinReplayBtn", overlay, "REPLAY BOSS", new Vector2(-150f, -110f), new Vector2(260f, 58f), OnClickRetry);
-        CreateMenuButton("WinMenuBtn", overlay, "MAIN MENU", new Vector2(150f, -110f), new Vector2(260f, 58f), OnClickMainMenu);
-
-        missionCompleteOverlay.SetActive(false);
-    }
-
-    void BuildPauseAndSettingsOverlay(Transform parent)
-    {
-        RectTransform overlay = CreateRect("PauseOverlay", parent, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-        overlay.offsetMin = Vector2.zero;
-        overlay.offsetMax = Vector2.zero;
-        pauseOverlay = overlay.gameObject;
-        overlay.gameObject.AddComponent<Image>().color = new Color(0.02f, 0.03f, 0.06f, 0.78f);
-
-        RectTransform card = CreateRect("PauseCard", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(440f, 430f));
-        card.gameObject.AddComponent<Image>().color = new Color(0.09f, 0.11f, 0.17f, 0.96f);
-
-        Text title = CreateText("PauseTitle", card, "PAUSED", 38, TextAnchor.MiddleCenter, Color.white);
-        title.fontStyle = FontStyle.Bold;
-        title.rectTransform.anchorMin = new Vector2(0f, 0.78f);
-        title.rectTransform.anchorMax = new Vector2(1f, 0.96f);
-        title.rectTransform.offsetMin = Vector2.zero;
-        title.rectTransform.offsetMax = Vector2.zero;
-
-        CreateMenuButton("ResumeBtn", card, "RESUME", new Vector2(0f, 58f), new Vector2(300f, 54f), OnClickResume);
-        CreateMenuButton("RetryBtn", card, "RESTART FIGHT", new Vector2(0f, -8f), new Vector2(300f, 54f), OnClickRetry);
-        CreateMenuButton("SettingsBtn", card, "SETTINGS", new Vector2(0f, -74f), new Vector2(300f, 54f), () =>
-        {
-            if (settingsPanel != null) settingsPanel.SetActive(!settingsPanel.activeSelf);
-        });
-        CreateMenuButton("MenuBtn", card, "MAIN MENU", new Vector2(0f, -140f), new Vector2(300f, 54f), OnClickMainMenu);
-
-        controlsPanel = ControlsRebindPanel.Build(overlay, uiFont, menuClickPopClip, menuHoverPopClip, () =>
-        {
-            controlsPanel.gameObject.SetActive(false);
-            if (settingsPanel != null) settingsPanel.SetActive(true);
-        });
-        controlsPanel.gameObject.SetActive(false);
-
-        settingsPanel = BuildSettingsSubPanel(overlay, () => settingsPanel.SetActive(false), () =>
-        {
-            settingsPanel.SetActive(false);
-            controlsPanel.gameObject.SetActive(true);
-        });
-        settingsPanel.SetActive(false);
-        pauseOverlay.SetActive(false);
-    }
-
-    void BuildGtaDeathOverlay(Transform parent)
-    {
-        RectTransform overlay = CreateRect("GtaDeathOverlay", parent, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-        overlay.offsetMin = Vector2.zero;
-        overlay.offsetMax = Vector2.zero;
-        deathOverlay = overlay.gameObject;
-
-        // Darken the screen edges during death
-        GameObject vigObj = new GameObject("DeathVignette");
-        vigObj.transform.SetParent(overlay, false);
-        RectTransform vigRect = vigObj.AddComponent<RectTransform>();
-        StretchFull(vigRect);
-        deathVignetteImg = vigObj.AddComponent<Image>();
-        deathVignetteImg.sprite = GetRadialVignetteSprite();
-        deathVignetteImg.color = new Color(0f, 0f, 0f, 0f);
-        deathVignetteImg.raycastTarget = false;
-
-        // Center death banner and ghost icon
-        RectTransform bannerRoot = CreateRect("DeathBannerGroup", overlay, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-        StretchFull(bannerRoot);
-        deathRibbonGroup = bannerRoot.gameObject.AddComponent<CanvasGroup>();
-        deathRibbonGroup.alpha = 0f;
-        deathRibbonGroup.interactable = false;
-        deathRibbonGroup.blocksRaycasts = false;
-
-        // Dark strip behind YOU DIED
-        deathRibbonRect = CreateRect("DeathRibbon", bannerRoot, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(0f, 200f));
-        Image stripImg = deathRibbonRect.gameObject.AddComponent<Image>();
-        stripImg.sprite = GetWhiteSprite();
-        stripImg.color = new Color(0.02f, 0.025f, 0.035f, 0.80f);
-
-        // Thin border lines on the dark strip
-        RectTransform topLine = CreateRect("TopHairline", deathRibbonRect, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 2f));
-        Image topLineImg = topLine.gameObject.AddComponent<Image>();
-        topLineImg.sprite = GetWhiteSprite();
-        topLineImg.color = new Color(0.88f, 0.93f, 1f, 0.22f);
-
-        RectTransform botLine = CreateRect("BottomHairline", deathRibbonRect, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 2f));
-        Image botLineImg = botLine.gameObject.AddComponent<Image>();
-        botLineImg.sprite = GetWhiteSprite();
-        botLineImg.color = new Color(0.88f, 0.93f, 1f, 0.22f);
-
-        // White ghost Glorb above the text
-        if (ghostGlorbSprite != null)
-        {
-            deathGhostRect = CreateRect("GhostGlorb", bannerRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 178f), new Vector2(168f, 168f));
-            deathGhostBasePos = deathGhostRect.anchoredPosition;
-            Image ghostImg = deathGhostRect.gameObject.AddComponent<Image>();
-            ghostImg.sprite = ghostGlorbSprite;
-            ghostImg.preserveAspect = true;
-            ghostImg.color = new Color(1f, 1f, 1f, 0.95f);
-            ghostImg.raycastTarget = false;
-        }
-
-        // White YOU DIED heading
-        deathBannerText = CreateText("YouDiedText", deathRibbonRect, "YOU DIED", 84, TextAnchor.MiddleCenter, new Color(0.96f, 0.98f, 1f, 1f));
-        deathBannerText.font = bannerFont;
-        Shadow mainShadow = deathBannerText.gameObject.AddComponent<Shadow>();
-        mainShadow.effectColor = new Color(0f, 0f, 0f, 0.95f);
-        mainShadow.effectDistance = new Vector2(0f, -6f);
-        Outline subtleGlow = deathBannerText.gameObject.AddComponent<Outline>();
-        subtleGlow.effectColor = new Color(0.76f, 0.88f, 1f, 0.24f);
-        subtleGlow.effectDistance = new Vector2(2f, -2f);
-        StretchFull(deathBannerText.rectTransform);
-
-        // Short white flash when player dies
-        GameObject flashObj = new GameObject("ImpactFlash");
-        flashObj.transform.SetParent(overlay, false);
-        RectTransform flashRect = flashObj.AddComponent<RectTransform>();
-        StretchFull(flashRect);
-        deathFlashImg = flashObj.AddComponent<Image>();
-        deathFlashImg.sprite = GetWhiteSprite();
-        deathFlashImg.color = Color.clear;
-        deathFlashImg.raycastTarget = false;
-
-        // Buttons shown after a short pause
-        deathButtonsRect = CreateRect("DeathButtons", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -195f), new Vector2(680f, 84f));
-        deathButtonsGroup = deathButtonsRect.gameObject.AddComponent<CanvasGroup>();
-        deathButtonsGroup.alpha = 0f;
-        deathButtonsGroup.interactable = false;
-        deathButtonsGroup.blocksRaycasts = false;
-
-        CreateDeathButton("DeathRetryBtn", deathButtonsRect, "RESTART FIGHT", new Vector2(-165f, 0f), new Vector2(290f, 74f), OnClickRetry);
-        CreateDeathButton("DeathMenuBtn", deathButtonsRect, "MAIN MENU", new Vector2(165f, 0f), new Vector2(290f, 74f), OnClickMainMenu);
-
-        deathOverlay.SetActive(false);
-    }
-
-    GameObject BuildSettingsSubPanel(Transform parent, UnityEngine.Events.UnityAction onClose, UnityEngine.Events.UnityAction onOpenControls)
-    {
-        RectTransform panel = CreateRect("SettingsPanel", parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(550f, 530f));
-        panel.gameObject.AddComponent<Image>().color = new Color(0.08f, 0.10f, 0.16f, 0.98f);
-
-        Text heading = CreateText("SettingsTitle", panel, "SETTINGS", 34, TextAnchor.MiddleCenter, Color.white);
-        heading.fontStyle = FontStyle.Bold;
-        heading.rectTransform.anchorMin = new Vector2(0f, 0.86f);
-        heading.rectTransform.anchorMax = new Vector2(1f, 0.98f);
-        heading.rectTransform.offsetMin = Vector2.zero;
-        heading.rectTransform.offsetMax = Vector2.zero;
-
-        CreateSliderRow(panel, "Master Volume", 140f, GameSettings.MasterVolume, GameSettings.SetMasterVolume);
-        CreateSliderRow(panel, "SFX Volume", 84f, GameSettings.SfxVolume, GameSettings.SetSfxVolume);
-        CreateSliderRow(panel, "Music Volume", 28f, GameSettings.MusicVolume, GameSettings.SetMusicVolume);
-        CreateToggleRow(panel, "Fullscreen", -32f, GameSettings.Fullscreen, GameSettings.SetFullscreen);
-        CreateToggleRow(panel, "Screen Shake", -80f, GameSettings.ScreenShakeEnabled, GameSettings.SetScreenShake);
-
-        CreateMenuButton("OpenControlsBtn", panel, "REBIND CONTROLS", new Vector2(0f, -148f), new Vector2(300f, 50f), onOpenControls);
-        CreateMenuButton("CloseSettingsBtn", panel, "BACK", new Vector2(0f, -212f), new Vector2(220f, 48f), onClose);
-        return panel.gameObject;
-    }
-
-    void CreateSliderRow(Transform parent, string label, float yPos, float initialVal, UnityEngine.Events.UnityAction<float> onChanged)
-    {
-        RectTransform row = CreateRect(label + "_Row", parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, yPos), new Vector2(450f, 40f));
-        Text lbl = CreateText("Label", row, label, 20, TextAnchor.MiddleLeft, Color.white);
-        lbl.rectTransform.anchorMin = new Vector2(0f, 0f);
-        lbl.rectTransform.anchorMax = new Vector2(0.45f, 1f);
-        lbl.rectTransform.offsetMin = Vector2.zero;
-        lbl.rectTransform.offsetMax = Vector2.zero;
-
-        RectTransform sliderRect = CreateRect("Slider", row, new Vector2(0.48f, 0.25f), new Vector2(1f, 0.75f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-        sliderRect.offsetMin = Vector2.zero;
-        sliderRect.offsetMax = Vector2.zero;
-
-        Slider slider = sliderRect.gameObject.AddComponent<Slider>();
-        slider.minValue = 0f;
-        slider.maxValue = 1f;
-        slider.value = initialVal;
-
-        Image bg = sliderRect.gameObject.AddComponent<Image>();
-        bg.sprite = GetWhiteSprite();
-        bg.color = new Color(0.2f, 0.24f, 0.32f, 1f);
-
-        RectTransform fillArea = CreateRect("FillArea", sliderRect, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-        fillArea.offsetMin = Vector2.zero;
-        fillArea.offsetMax = Vector2.zero;
-        RectTransform fill = CreateRect("Fill", fillArea, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-        fill.offsetMin = Vector2.zero;
-        fill.offsetMax = Vector2.zero;
-        Image fillImg = fill.gameObject.AddComponent<Image>();
-        fillImg.sprite = GetWhiteSprite();
-        fillImg.color = new Color(0.24f, 0.88f, 1f, 1f);
-
-        RectTransform handleArea = CreateRect("HandleArea", sliderRect, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-        handleArea.offsetMin = Vector2.zero;
-        handleArea.offsetMax = Vector2.zero;
-        RectTransform handle = CreateRect("Handle", handleArea, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(18f, 28f));
-        Image handleImg = handle.gameObject.AddComponent<Image>();
-        handleImg.sprite = GetWhiteSprite();
-        handleImg.color = Color.white;
-
-        slider.fillRect = fill;
-        slider.handleRect = handle;
-        slider.targetGraphic = handleImg;
-        slider.onValueChanged.AddListener(onChanged);
-    }
-
-    void CreateToggleRow(Transform parent, string label, float yPos, bool initialVal, UnityEngine.Events.UnityAction<bool> onChanged)
-    {
-        RectTransform row = CreateRect(label + "_Row", parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, yPos), new Vector2(450f, 38f));
-        Text lbl = CreateText("Label", row, label, 20, TextAnchor.MiddleLeft, Color.white);
-        lbl.rectTransform.anchorMin = new Vector2(0f, 0f);
-        lbl.rectTransform.anchorMax = new Vector2(0.7f, 1f);
-        lbl.rectTransform.offsetMin = Vector2.zero;
-        lbl.rectTransform.offsetMax = Vector2.zero;
-
-        RectTransform btnRect = CreateRect("ToggleBtn", row, new Vector2(0.75f, 0.1f), new Vector2(1f, 0.9f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-        btnRect.offsetMin = Vector2.zero;
-        btnRect.offsetMax = Vector2.zero;
-        Image img = btnRect.gameObject.AddComponent<Image>();
-        img.sprite = GetWhiteSprite();
-        Button btn = btnRect.gameObject.AddComponent<Button>();
-        UIButtonSFX sfx = btnRect.gameObject.AddComponent<UIButtonSFX>();
-        sfx.SetClips(menuClickPopClip, menuHoverPopClip);
-
-        Text stateTxt = CreateText("State", btnRect, initialVal ? "ON" : "OFF", 18, TextAnchor.MiddleCenter, Color.white);
-        stateTxt.fontStyle = FontStyle.Bold;
-        StretchFull(stateTxt.rectTransform);
-
-        bool state = initialVal;
-        img.color = state ? new Color(0.16f, 0.65f, 0.35f, 1f) : new Color(0.32f, 0.22f, 0.24f, 1f);
-
-        btn.onClick.AddListener(() =>
-        {
-            state = !state;
-            stateTxt.text = state ? "ON" : "OFF";
-            img.color = state ? new Color(0.16f, 0.65f, 0.35f, 1f) : new Color(0.32f, 0.22f, 0.24f, 1f);
-            onChanged?.Invoke(state);
-        });
-    }
-
-    Button CreateMenuButton(string name, Transform parent, string label, Vector2 anchoredPos, Vector2 size, UnityEngine.Events.UnityAction onClick)
-    {
-        return CreateStyledButton(name, parent, label, anchoredPos, size, onClick, buttonNormalSprite, buttonHoverSprite, new Color(0.14f, 0.20f, 0.30f, 1f));
-    }
-
-    Button CreateDeathButton(string name, Transform parent, string label, Vector2 anchoredPos, Vector2 size, UnityEngine.Events.UnityAction onClick)
-    {
-        return CreateStyledButton(name, parent, label, anchoredPos, size, onClick, deathButtonSprite, deathButtonHoverSprite, new Color(0.06f, 0.07f, 0.10f, 0.96f));
-    }
-
-    Button CreateStyledButton(string name, Transform parent, string label, Vector2 anchoredPos, Vector2 size, UnityEngine.Events.UnityAction onClick, Sprite normalArt, Sprite hoverArt, Color fallbackColor)
-    {
-        RectTransform rect = CreateRect(name, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), anchoredPos, size);
-        Image img = rect.gameObject.AddComponent<Image>();
-
-        Button btn = rect.gameObject.AddComponent<Button>();
-        btn.targetGraphic = img;
-
-        if (normalArt != null)
-        {
-            img.sprite = normalArt;
-            img.color = Color.white;
-            if (hoverArt != null)
-            {
-                btn.transition = Selectable.Transition.SpriteSwap;
-                SpriteState ss = new SpriteState
-                {
-                    highlightedSprite = hoverArt,
-                    selectedSprite = hoverArt,
-                    pressedSprite = normalArt
-                };
-                btn.spriteState = ss;
-            }
-        }
-        else
-        {
-            img.sprite = GetWhiteSprite();
-            img.color = fallbackColor;
-            ColorBlock cb = btn.colors;
-            cb.normalColor = fallbackColor;
-            cb.highlightedColor = fallbackColor + new Color(0.12f, 0.14f, 0.18f, 0f);
-            cb.pressedColor = fallbackColor * 0.8f;
-            btn.colors = cb;
-        }
-
-        btn.onClick.AddListener(onClick);
-
-        UIButtonSFX sfx = rect.gameObject.AddComponent<UIButtonSFX>();
-        sfx.SetClips(menuClickPopClip, menuHoverPopClip);
-
-        Text txt = CreateText("Label", rect, label, 21, TextAnchor.MiddleCenter, new Color(0.95f, 0.97f, 1f));
-        txt.fontStyle = FontStyle.Bold;
-        txt.rectTransform.anchorMin = Vector2.zero;
-        txt.rectTransform.anchorMax = Vector2.one;
-        txt.rectTransform.offsetMin = new Vector2(0f, normalArt != null ? 9f : 0f);
-        txt.rectTransform.offsetMax = new Vector2(0f, normalArt != null ? -2f : 0f);
-        return btn;
-    }
-
     void RebuildHearts(int current, int max)
     {
         if (heartContainer == null)
             return;
 
-        while (heartImages.Count < max)
+        while (heartImages.Count < max && heartIconPrefab != null)
         {
-            GameObject go = new GameObject($"Heart_{heartImages.Count}");
-            go.transform.SetParent(heartContainer, false);
-            RectTransform rt = go.AddComponent<RectTransform>();
-            rt.sizeDelta = new Vector2(44f, 44f);
-            Image img = go.AddComponent<Image>();
-            img.preserveAspect = true;
-            AddShadow(go);
+            Image img = Instantiate(heartIconPrefab, heartContainer);
+            img.name = $"Heart_{heartImages.Count}";
             heartImages.Add(img);
         }
 
-        Sprite full = fullHeartSpriteOverride != null ? fullHeartSpriteOverride : GetWhiteSprite();
-        Sprite empty = emptyHeartSpriteOverride != null ? emptyHeartSpriteOverride : GetWhiteSprite();
-
         for (int i = 0; i < heartImages.Count; i++)
         {
+            Image heartImg = heartImages[i];
+            if (heartImg == null)
+                continue;
+
             bool visible = i < max;
-            heartImages[i].gameObject.SetActive(visible);
+            heartImg.gameObject.SetActive(visible);
             if (visible)
             {
                 bool isFull = i < current;
-                heartImages[i].sprite = isFull ? full : empty;
-                if (isFull)
-                    heartImages[i].color = fullHeartSpriteOverride != null ? Color.white : new Color(0.92f, 0.16f, 0.2f, 1f);
-                else
-                    heartImages[i].color = emptyHeartSpriteOverride != null ? Color.white : new Color(0.24f, 0.24f, 0.28f, 0.75f);
-            }
-        }
-    }
-
-    // UI helper methods
-
-    static void AddShadow(GameObject go)
-    {
-        Shadow sh = go.AddComponent<Shadow>();
-        sh.effectColor = new Color(0f, 0f, 0f, 0.78f);
-        sh.effectDistance = new Vector2(2f, -2f);
-    }
-
-    static RectTransform CreateRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 size)
-    {
-        GameObject go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        RectTransform rt = go.AddComponent<RectTransform>();
-        rt.anchorMin = anchorMin;
-        rt.anchorMax = anchorMax;
-        rt.pivot = pivot;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
-        return rt;
-    }
-
-    Image CreateFillImage(string name, RectTransform parent, Color color, float padding)
-    {
-        RectTransform rt = CreateRect(name, parent, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-        rt.offsetMin = new Vector2(padding, padding);
-        rt.offsetMax = new Vector2(-padding, -padding);
-        Image img = rt.gameObject.AddComponent<Image>();
-        img.sprite = GetWhiteSprite();
-        img.color = color;
-        img.type = Image.Type.Filled;
-        img.fillMethod = Image.FillMethod.Horizontal;
-        img.fillOrigin = (int)Image.OriginHorizontal.Left;
-        img.fillAmount = 1f;
-        return img;
-    }
-
-    Text CreateText(string name, Transform parent, string content, int size, TextAnchor align, Color color)
-    {
-        GameObject go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        Text txt = go.AddComponent<Text>();
-        txt.font = uiFont;
-        txt.text = content;
-        txt.fontSize = size;
-        txt.alignment = align;
-        txt.color = color;
-        txt.horizontalOverflow = HorizontalWrapMode.Overflow;
-        txt.verticalOverflow = VerticalWrapMode.Overflow;
-        return txt;
-    }
-
-    static void StretchFull(RectTransform rt, float padding = 0f)
-    {
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.offsetMin = new Vector2(padding, padding);
-        rt.offsetMax = new Vector2(-padding, -padding);
-    }
-
-    static Font LoadBuiltinFont()
-    {
-        Font f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        if (f == null)
-            f = Resources.GetBuiltinResource<Font>("Arial.ttf");
-        return f;
-    }
-
-    public static void EnsureEventSystem()
-    {
-        EventSystem existing = FindAnyObjectByType<EventSystem>();
-        if (existing != null)
-        {
-            if (existing.GetComponent<InputSystemUIInputModule>() == null)
-                existing.gameObject.AddComponent<InputSystemUIInputModule>();
-            return;
-        }
-
-        GameObject esObj = new GameObject("EventSystem");
-        esObj.AddComponent<EventSystem>();
-        esObj.AddComponent<InputSystemUIInputModule>();
-    }
-
-    static Sprite GetWhiteSprite()
-    {
-        if (cachedWhitePixel != null)
-            return cachedWhitePixel;
-
-        Texture2D tex = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-        tex.filterMode = FilterMode.Point;
-        tex.SetPixel(0, 0, Color.white);
-        tex.Apply();
-        cachedWhitePixel = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
-        return cachedWhitePixel;
-    }
-
-    static Sprite GetCircleFillSprite()
-    {
-        if (cachedCircleFill != null)
-            return cachedCircleFill;
-
-        const int size = 64;
-        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        tex.filterMode = FilterMode.Bilinear;
-        Vector2 center = new Vector2((size - 1) * 0.5f, (size - 1) * 0.5f);
-        float radius = size * 0.48f;
-
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-            {
-                float d = Vector2.Distance(new Vector2(x, y), center);
-                float a = Mathf.Clamp01((radius - d) * 1.4f);
-                // Small shine on the circle
-                float glow = (x < size * 0.45f && y > size * 0.58f && d < radius * 0.72f && d > radius * 0.42f) ? 1f : 0.92f;
-                tex.SetPixel(x, y, new Color(glow, glow, 1f, a));
-            }
-        }
-        tex.Apply();
-        cachedCircleFill = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
-        return cachedCircleFill;
-    }
-
-    static Sprite GetCircleRingSprite()
-    {
-        if (cachedCircleRing != null)
-            return cachedCircleRing;
-
-        const int size = 64;
-        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        tex.filterMode = FilterMode.Bilinear;
-        Vector2 center = new Vector2((size - 1) * 0.5f, (size - 1) * 0.5f);
-        float outerR = size * 0.49f;
-        float innerR = size * 0.39f;
-
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-            {
-                float d = Vector2.Distance(new Vector2(x, y), center);
-                if (d >= innerR && d <= outerR)
+                if (isFull && fullHeartSpriteOverride != null)
                 {
-                    // Ring border for the charge circle
-                    bool edge = d < innerR + 1.6f || d > outerR - 1.8f;
-                    tex.SetPixel(x, y, edge ? new Color(0.12f, 0.14f, 0.2f, 1f) : Color.white);
+                    heartImg.sprite = fullHeartSpriteOverride;
+                    heartImg.color = Color.white;
+                }
+                else if (!isFull && emptyHeartSpriteOverride != null)
+                {
+                    heartImg.sprite = emptyHeartSpriteOverride;
+                    heartImg.color = Color.white;
                 }
                 else
                 {
-                    tex.SetPixel(x, y, Color.clear);
+                    heartImg.color = isFull
+                        ? new Color(0.92f, 0.16f, 0.2f, 1f)
+                        : new Color(0.24f, 0.24f, 0.28f, 0.75f);
                 }
             }
         }
-        tex.Apply();
-        cachedCircleRing = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
-        return cachedCircleRing;
-    }
-
-    static Sprite GetRadialVignetteSprite()
-    {
-        if (cachedVignetteSprite != null)
-            return cachedVignetteSprite;
-
-        const int size = 128;
-        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        tex.filterMode = FilterMode.Bilinear;
-        tex.wrapMode = TextureWrapMode.Clamp;
-
-        for (int y = 0; y < size; y++)
-        {
-            float ny = (y / (size - 1f)) * 2f - 1f;
-            for (int x = 0; x < size; x++)
-            {
-                float nx = (x / (size - 1f)) * 2f - 1f;
-                float dist = Mathf.Sqrt(nx * nx * 0.72f + ny * ny);
-                float a = Mathf.Clamp01((dist - 0.42f) / 0.85f);
-                a = a * a * 0.92f;
-                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
-            }
-        }
-        tex.Apply();
-        cachedVignetteSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
-        return cachedVignetteSprite;
     }
 }

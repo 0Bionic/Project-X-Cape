@@ -31,10 +31,8 @@ public class PlayerProgress : MonoBehaviour
             return existing;
         }
 
-        GameObject go = new GameObject("PlayerProgress");
-        Instance = go.AddComponent<PlayerProgress>();
-        DontDestroyOnLoad(go);
-        return Instance;
+        Debug.LogWarning("[PlayerProgress] No PlayerProgress instance found in scene. Add PlayerProgress.prefab to the scene.");
+        return null;
     }
 
     void Awake()
@@ -47,6 +45,12 @@ public class PlayerProgress : MonoBehaviour
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
     }
 
     public void InitializeIfNeeded(int fallbackHearts, int fallbackAmmo, int fallbackMaxAmmo)

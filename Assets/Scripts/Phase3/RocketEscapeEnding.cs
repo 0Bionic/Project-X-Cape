@@ -25,12 +25,16 @@ public class RocketEscapeEnding : MonoBehaviour
     [SerializeField, Min(10f)] float liftoffMaxSpeed = 62f;
     [SerializeField, Min(0.8f)] float liftoffWatchSeconds = 2.1f;
 
+    [Header("Native Ending Scene Objects")]
+    [SerializeField] GameObject detachedFaceObject;
+    [SerializeField] GameObject boardBeaconObject;
+    [SerializeField] ParticleSystem thrusterExhaust;
+
     Transform rocketRoot;
     Transform visualTransform;
     SpriteRenderer rocketRenderer;
     Phase1Controller player;
     Phase1CameraFollow cameraFollow;
-    GameObject boardPromptIndicator;
     bool readyToBoard;
     bool boarded;
 
@@ -68,12 +72,11 @@ public class RocketEscapeEnding : MonoBehaviour
         float dist = Vector2.Distance(player.transform.position, rocketRoot.position);
         bool inRange = dist <= boardInteractRadius;
 
-        if (boardPromptIndicator != null)
+        if (boardBeaconObject != null)
         {
-            float bob = Mathf.Sin(Time.time * 5f) * 0.25f;
-            boardPromptIndicator.transform.position = rocketRoot.position + new Vector3(0f, 5.2f + bob, 0f);
+            boardBeaconObject.transform.position = rocketRoot.position + new Vector3(0f, 5.2f, 0f);
             float s = inRange ? 1.18f : 0.92f;
-            boardPromptIndicator.transform.localScale = Vector3.one * s;
+            boardBeaconObject.transform.localScale = Vector3.one * s;
         }
 
         if (inRange && InputBindings.WasPressedThisFrame(GameAction.Interact))
@@ -105,7 +108,7 @@ public class RocketEscapeEnding : MonoBehaviour
         if (rocketRenderer != null && emptyRocketSprite != null)
             rocketRenderer.sprite = emptyRocketSprite;
 
-        SpawnDetachedFallingFace(rocketRoot.position + new Vector3(0.45f, 0.35f, 0f));
+        LaunchDetachedFace(rocketRoot.position + new Vector3(0.45f, 0.35f, 0f));
 
         if (cameraFollow != null)
             cameraFollow.Shake(0.6f, 0.45f);
@@ -130,49 +133,50 @@ public class RocketEscapeEnding : MonoBehaviour
         if (visualTransform != null)
             visualTransform.localRotation = Quaternion.identity;
 
-        SpawnBoardPromptBeacon();
+        ActivateBoardBeacon();
         readyToBoard = true;
         OnReadyToBoard?.Invoke();
     }
 
-    void SpawnDetachedFallingFace(Vector3 spawnPos)
+    void LaunchDetachedFace(Vector3 spawnPos)
     {
-        if (detachedFaceSprite == null)
+        if (detachedFaceObject == null)
             return;
 
-        GameObject faceObj = new GameObject("ElonDetachedFace");
-        faceObj.transform.position = spawnPos;
-        faceObj.transform.localScale = visualTransform != null ? visualTransform.lossyScale : Vector3.one * 1.85f;
+        detachedFaceObject.transform.SetParent(null, true);
+        detachedFaceObject.transform.position = spawnPos;
+        detachedFaceObject.transform.localScale = visualTransform != null ? visualTransform.lossyScale : Vector3.one * 1.85f;
 
-        SpriteRenderer sr = faceObj.AddComponent<SpriteRenderer>();
-        sr.sprite = detachedFaceSprite;
-        sr.sortingOrder = rocketRenderer != null ? rocketRenderer.sortingOrder + 4 : 12;
+        SpriteRenderer sr = detachedFaceObject.GetComponent<SpriteRenderer>();
+        if (sr != null)
+        {
+            if (detachedFaceSprite != null)
+                sr.sprite = detachedFaceSprite;
+            sr.sortingOrder = rocketRenderer != null ? rocketRenderer.sortingOrder + 4 : 12;
+        }
 
-        Rigidbody2D faceRb = faceObj.AddComponent<Rigidbody2D>();
-        faceRb.bodyType = RigidbodyType2D.Dynamic;
-        faceRb.gravityScale = 3.8f;
-        faceRb.linearVelocity = new Vector2(UnityEngine.Random.Range(4.5f, 8.5f), 14.5f);
-        faceRb.angularVelocity = -440f;
+        detachedFaceObject.SetActive(true);
 
-        Destroy(faceObj, 5f);
+        Rigidbody2D faceRb = detachedFaceObject.GetComponent<Rigidbody2D>();
+        if (faceRb != null)
+        {
+            faceRb.bodyType = RigidbodyType2D.Dynamic;
+            faceRb.gravityScale = 3.8f;
+            faceRb.linearVelocity = new Vector2(UnityEngine.Random.Range(4.5f, 8.5f), 14.5f);
+            faceRb.angularVelocity = -440f;
+        }
+
+        Destroy(detachedFaceObject, 5f);
     }
 
-    void SpawnBoardPromptBeacon()
+    void ActivateBoardBeacon()
     {
-        boardPromptIndicator = new GameObject("RocketBoardBeacon");
-        boardPromptIndicator.transform.position = rocketRoot.position + new Vector3(0f, 5.2f, 0f);
+        if (boardBeaconObject == null)
+            return;
 
-        // Marker above the rocket showing where to enter
-        GameObject glow = new GameObject("BeaconGlow");
-        glow.transform.SetParent(boardPromptIndicator.transform, false);
-        glow.transform.localScale = new Vector3(3.2f, 3.2f, 1f);
-        SpriteRenderer gsr = glow.AddComponent<SpriteRenderer>();
-        gsr.sprite = ElonMuskController.GetSoftGlowSprite();
-        gsr.color = new Color(0.2f, 0.95f, 1f, 0.55f);
-        gsr.sortingOrder = 10;
-
-        BossTelegraphVFX.SpawnDropIndicator(rocketRoot.position + new Vector3(0f, 5.2f, 0f), 999f)
-            .transform.SetParent(boardPromptIndicator.transform, true);
+        boardBeaconObject.transform.position = rocketRoot.position + new Vector3(0f, 5.2f, 0f);
+        boardBeaconObject.transform.localScale = Vector3.one * 0.92f;
+        boardBeaconObject.SetActive(true);
     }
 
     IEnumerator BoardAndBlastOffRoutine()
@@ -181,8 +185,8 @@ public class RocketEscapeEnding : MonoBehaviour
         readyToBoard = false;
         OnRocketBoarded?.Invoke();
 
-        if (boardPromptIndicator != null)
-            Destroy(boardPromptIndicator);
+        if (boardBeaconObject != null)
+            boardBeaconObject.SetActive(false);
 
         // Lock player controls and hop into the rocket
         if (player != null)
@@ -212,8 +216,13 @@ public class RocketEscapeEnding : MonoBehaviour
         }
 
         // Flame under the rocket
-        ParticleSystem exhaust = CreateThrusterExhaust(rocketRoot);
-        exhaust.Play();
+        if (thrusterExhaust != null)
+        {
+            ParticleSystemRenderer pr = thrusterExhaust.GetComponent<ParticleSystemRenderer>();
+            if (pr != null)
+                pr.sortingOrder = rocketRenderer != null ? rocketRenderer.sortingOrder - 1 : 3;
+            thrusterExhaust.Play();
+        }
 
         // Shake before takeoff
         Vector3 launchBasePos = rocketRoot.position;
@@ -252,61 +261,5 @@ public class RocketEscapeEnding : MonoBehaviour
         }
 
         OnEscapeCompleted?.Invoke();
-    }
-
-    ParticleSystem CreateThrusterExhaust(Transform parent)
-    {
-        GameObject go = new GameObject("RocketEscapeExhaust");
-        go.transform.SetParent(parent, false);
-        go.transform.localPosition = new Vector3(0f, -3.2f, 0f);
-        go.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);
-
-        ParticleSystem ps = go.AddComponent<ParticleSystem>();
-        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-
-        ParticleSystem.MainModule main = ps.main;
-        main.loop = true;
-        main.playOnAwake = false;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.75f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(10f, 20f);
-        main.startSize = new ParticleSystem.MinMaxCurve(0.8f, 1.9f);
-        main.startColor = new Color(1f, 0.85f, 0.25f, 1f);
-        main.simulationSpace = ParticleSystemSimulationSpace.World;
-        main.maxParticles = 240;
-
-        ParticleSystem.EmissionModule emission = ps.emission;
-        emission.rateOverTime = 85f;
-
-        ParticleSystem.ShapeModule shape = ps.shape;
-        shape.shapeType = ParticleSystemShapeType.Cone;
-        shape.angle = 22f;
-        shape.radius = 0.65f;
-        shape.rotation = new Vector3(0f, 90f, 0f);
-
-        ParticleSystem.ColorOverLifetimeModule col = ps.colorOverLifetime;
-        col.enabled = true;
-        Gradient g = new Gradient();
-        g.SetKeys(
-            new[]
-            {
-                new GradientColorKey(new Color(1f, 0.96f, 0.65f), 0f),
-                new GradientColorKey(new Color(1f, 0.38f, 0.1f), 0.45f),
-                new GradientColorKey(new Color(0.75f, 0.78f, 0.82f), 1f)
-            },
-            new[]
-            {
-                new GradientAlphaKey(1f, 0f),
-                new GradientAlphaKey(0.85f, 0.55f),
-                new GradientAlphaKey(0f, 1f)
-            });
-        col.color = g;
-
-        ParticleSystemRenderer pr = ps.GetComponent<ParticleSystemRenderer>();
-        pr.sortingOrder = rocketRenderer != null ? rocketRenderer.sortingOrder - 1 : 3;
-        Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-        if (sh == null) sh = Shader.Find("Sprites/Default");
-        if (sh != null) pr.material = new Material(sh);
-
-        return ps;
     }
 }

@@ -21,6 +21,7 @@ public class Phase3PlayerCombat : MonoBehaviour
 
     [Header("Gun, Magazine & Accelerating Plasma Bullets")]
     [SerializeField] PlayerBullet bulletPrefab;
+    [SerializeField] PlayerBullet laserBeamPrefab;
     [SerializeField] Transform firePoint;
     [SerializeField, Min(1)] int magazineSize = 10;
     [SerializeField, Min(1)] int maxReserveAmmo = 30;
@@ -49,6 +50,7 @@ public class Phase3PlayerCombat : MonoBehaviour
     [SerializeField, Min(1f)] float chargePerPogoHit = 25f;
     [SerializeField, Min(0.5f)] float alienAbilityCooldown = 4f;
     [SerializeField] bool autoTriggerOnFullChargePogo = true;
+    [SerializeField] GameObject alienSummonBeamObject;
     [SerializeField] Color alienSummonBeamColor = new Color(0.2f, 1f, 0.88f, 0.85f);
 
     [Header("Combat SFX")]
@@ -82,14 +84,13 @@ public class Phase3PlayerCombat : MonoBehaviour
     SpriteRenderer activeSpriteRenderer;
     Camera mainCam;
     Coroutine reloadCoroutine;
+    Coroutine alienBeamCoroutine;
     float meleeTimer;
     float fireTimer;
     float alienCooldownTimer;
     float laserTimer;
     float laserMaxDuration;
     bool usedAirUpSlashJumpRefresh;
-
-    static Sprite cachedBulletSprite;
 
     void Awake()
     {
@@ -103,10 +104,18 @@ public class Phase3PlayerCombat : MonoBehaviour
         UpdateActiveSpriteRender();
 
         PlayerProgress progress = PlayerProgress.EnsureExists();
-        PlayerHealth health = GetComponent<PlayerHealth>();
-        int startHearts = health != null ? health.DefaultStartingHearts : 5;
-        progress.InitializeIfNeeded(startHearts, debugStartingTotalAmmo, MaxAmmo);
-        int total = Mathf.Clamp(progress.CurrentAmmo, 0, MaxAmmo);
+        int total;
+        if (progress != null)
+        {
+            PlayerHealth health = GetComponent<PlayerHealth>();
+            int startHearts = health != null ? health.DefaultStartingHearts : 5;
+            progress.InitializeIfNeeded(startHearts, debugStartingTotalAmmo, MaxAmmo);
+            total = Mathf.Clamp(progress.CurrentAmmo, 0, MaxAmmo);
+        }
+        else
+        {
+            total = Mathf.Clamp(debugStartingTotalAmmo, 0, MaxAmmo);
+        }
 
         CurrentMag = Mathf.Min(magazineSize, total);
         ReserveAmmo = Mathf.Clamp(total - CurrentMag, 0, maxReserveAmmo);
@@ -415,16 +424,27 @@ public class Phase3PlayerCombat : MonoBehaviour
 
     void SpawnAlienSummonBeam(Vector3 targetPos)
     {
-        GameObject beam = new GameObject("AlienSummonBeamVFX");
-        beam.transform.position = targetPos + Vector3.up * 5f;
-        beam.transform.localScale = new Vector3(1.1f, 12f, 1f);
+        if (alienSummonBeamObject == null)
+            return;
 
-        SpriteRenderer sr = beam.AddComponent<SpriteRenderer>();
-        sr.sprite = GetBulletSprite();
-        sr.color = alienSummonBeamColor;
-        sr.sortingOrder = activeSpriteRenderer != null ? activeSpriteRenderer.sortingOrder + 3 : 7;
+        if (alienBeamCoroutine != null)
+        {
+            StopCoroutine(alienBeamCoroutine);
+            alienBeamCoroutine = null;
+        }
 
-        Destroy(beam, 0.25f);
+        alienSummonBeamObject.transform.position = targetPos + Vector3.up * 5f;
+        alienSummonBeamObject.SetActive(false);
+        alienSummonBeamObject.SetActive(true);
+        alienBeamCoroutine = StartCoroutine(DeactivateAlienSummonBeamRoutine());
+    }
+
+    IEnumerator DeactivateAlienSummonBeamRoutine()
+    {
+        yield return new WaitForSeconds(0.25f);
+        if (alienSummonBeamObject != null)
+            alienSummonBeamObject.SetActive(false);
+        alienBeamCoroutine = null;
     }
 
     void TryShoot()
@@ -468,36 +488,17 @@ public class Phase3PlayerCombat : MonoBehaviour
         Vector2 dir = GetMouseAimDirection(baseOrigin);
         Vector2 spawnPos = firePoint != null ? baseOrigin : baseOrigin + dir * muzzleOffset;
 
-        PlayerBullet bullet = (!isLaser && bulletPrefab != null)
-            ? Instantiate(bulletPrefab, spawnPos, Quaternion.identity)
-            : CreateBulletTemp(spawnPos, isLaser);
+        PlayerBullet prefab = isLaser ? laserBeamPrefab : bulletPrefab;
+        if (prefab == null)
+            return;
+
+        PlayerBullet bullet = Instantiate(prefab, spawnPos, Quaternion.identity);
 
         float spd = isLaser ? laserSpeed : bulletSpeed;
         float dmg = isLaser ? laserDamage : bulletDamage;
         float accel = isLaser ? 0f : bulletAcceleration;
         float maxSpd = isLaser ? laserSpeed : bulletMaxSpeed;
         bullet.Launch(dir, spd, dmg, bulletLifetime, isPiercing: isLaser, bulletAcceleration: accel, bulletMaxSpeed: maxSpd);
-    }
-
-    PlayerBullet CreateBulletTemp(Vector2 spawnPos, bool isLaser)
-    {
-        GameObject go = new GameObject(isLaser ? "PlayerLaserBeam" : "PlayerBullet");
-        go.transform.position = spawnPos;
-        bool hasCustomSprite = !isLaser && bulletSpriteOverride != null;
-        go.transform.localScale = isLaser
-            ? new Vector3(1.5f, 0.35f, 1f)
-            : (hasCustomSprite ? new Vector3(fallbackBulletScale.x, fallbackBulletScale.y, 1f) : new Vector3(0.65f, 0.26f, 1f));
-
-        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = hasCustomSprite ? bulletSpriteOverride : GetBulletSprite();
-        sr.color = isLaser ? laserColor : (hasCustomSprite ? Color.white : fallbackBulletColor);
-        sr.sortingOrder = activeSpriteRenderer != null ? activeSpriteRenderer.sortingOrder + 1 : 4;
-
-        CircleCollider2D col = go.AddComponent<CircleCollider2D>();
-        col.radius = isLaser ? 0.55f : 0.45f;
-        col.isTrigger = true;
-
-        return go.AddComponent<PlayerBullet>();
     }
 
     void SpawnSlashVisual(Vector2 center, Vector2 dir)
@@ -511,19 +512,6 @@ public class Phase3PlayerCombat : MonoBehaviour
         SpriteRenderer vfxSr = vfx.GetComponentInChildren<SpriteRenderer>();
         if (vfxSr != null)
             vfxSr.sortingOrder = activeSpriteRenderer != null ? activeSpriteRenderer.sortingOrder + 2 : 6;
-    }
-
-    static Sprite GetBulletSprite()
-    {
-        if (cachedBulletSprite != null)
-            return cachedBulletSprite;
-
-        Texture2D tex = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-        tex.filterMode = FilterMode.Point;
-        tex.SetPixel(0, 0, Color.white);
-        tex.Apply();
-        cachedBulletSprite = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
-        return cachedBulletSprite;
     }
 
     void OnDrawGizmosSelected()

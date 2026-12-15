@@ -2,25 +2,35 @@ using UnityEngine;
 
 public class SceneMusicPlayer : MonoBehaviour
 {
+    [SerializeField] AudioSource musicSource;
     [SerializeField] AudioClip musicTrack;
     [SerializeField, Range(0f, 1f)] float baseVolume = 0.48f;
     [SerializeField] bool playOnStart = true;
+    [SerializeField] bool isPersistentHost = false;
 
-    static PersistentMusicHost persistentHost;
+    static SceneMusicPlayer activeHost;
 
-    public static void PlayOrContinue(AudioClip clip, float volume)
+    float currentBaseVolume = 0.5f;
+
+    void Awake()
     {
-        if (clip == null)
+        if (!isPersistentHost)
             return;
 
-        EnsurePersistentHost();
-        persistentHost.PlayOrContinue(clip, volume);
-    }
+        if (activeHost != null && activeHost != this)
+        {
+            if (playOnStart && musicTrack != null)
+                PlayOrContinue(musicTrack, baseVolume);
+            Destroy(gameObject);
+            return;
+        }
 
-    public static void StopMusic()
-    {
-        if (persistentHost != null)
-            persistentHost.Stop();
+        activeHost = this;
+        GameSettings.LoadAndApply();
+        if (musicSource == null)
+            musicSource = GetComponent<AudioSource>();
+        GameSettings.OnSettingsChanged += ApplyVolume;
+        DontDestroyOnLoad(gameObject);
     }
 
     void Start()
@@ -29,60 +39,58 @@ public class SceneMusicPlayer : MonoBehaviour
             PlayOrContinue(musicTrack, baseVolume);
     }
 
-    static void EnsurePersistentHost()
+    void OnDestroy()
     {
-        if (persistentHost != null)
-            return;
-
-        GameObject go = new GameObject("PersistentMusicHost");
-        DontDestroyOnLoad(go);
-        persistentHost = go.AddComponent<PersistentMusicHost>();
-    }
-
-    class PersistentMusicHost : MonoBehaviour
-    {
-        AudioSource source;
-        float currentBaseVolume = 0.5f;
-
-        void Awake()
-        {
-            GameSettings.LoadAndApply();
-            source = gameObject.AddComponent<AudioSource>();
-            source.loop = true;
-            source.playOnAwake = false;
-            source.spatialBlend = 0f;
-            GameSettings.OnSettingsChanged += ApplyVolume;
-        }
-
-        void OnDestroy()
+        if (activeHost == this)
         {
             GameSettings.OnSettingsChanged -= ApplyVolume;
+            activeHost = null;
         }
+    }
 
-        public void PlayOrContinue(AudioClip clip, float baseVol)
+    public static void PlayOrContinue(AudioClip clip, float volume)
+    {
+        if (clip == null)
+            return;
+
+        if (activeHost == null)
         {
-            currentBaseVolume = Mathf.Clamp01(baseVol);
-            ApplyVolume();
-
-            // Keep the music going if this scene uses the same song
-            if (source.clip == clip && source.isPlaying)
-                return;
-
-            source.clip = clip;
-            source.time = 0f;
-            source.Play();
+            Debug.LogWarning("[SceneMusicPlayer] No persistent music host is present in the scene. Add PersistentMusicHost.prefab to enable music playback.");
+            return;
         }
 
-        public void Stop()
+        activeHost.PlayTrack(clip, volume);
+    }
+
+    public static void StopMusic()
+    {
+        if (activeHost != null && activeHost.musicSource != null)
+            activeHost.musicSource.Stop();
+    }
+
+    void PlayTrack(AudioClip clip, float baseVol)
+    {
+        if (musicSource == null)
         {
-            if (source != null)
-                source.Stop();
+            Debug.LogWarning("[SceneMusicPlayer] musicSource is not assigned on PersistentMusicHost.");
+            return;
         }
 
-        void ApplyVolume()
-        {
-            if (source != null)
-                source.volume = currentBaseVolume * GameSettings.EffectiveMusicVolume;
-        }
+        currentBaseVolume = Mathf.Clamp01(baseVol);
+        ApplyVolume();
+
+        // Keep the music going if this scene uses the same song
+        if (musicSource.clip == clip && musicSource.isPlaying)
+            return;
+
+        musicSource.clip = clip;
+        musicSource.time = 0f;
+        musicSource.Play();
+    }
+
+    void ApplyVolume()
+    {
+        if (musicSource != null)
+            musicSource.volume = currentBaseVolume * GameSettings.EffectiveMusicVolume;
     }
 }

@@ -29,10 +29,17 @@ public class LootDropper : MonoBehaviour
     [SerializeField] AudioClip defaultExplosionClip;
     [SerializeField] AudioClip defaultPickupClip;
 
+    static LootPickup defaultAmmoPrefab;
+    static LootPickup defaultHealthPrefab;
+    static LootPickup defaultLaserPrefab;
+
     void Awake()
     {
         HitFeedback2D.SetDefaultClips(defaultMetalHitClip, defaultOrganicHitClip, defaultExplosionClip);
         LootPickup.SetDefaultPickupClip(defaultPickupClip);
+        if (ammoPickupPrefab != null) defaultAmmoPrefab = ammoPickupPrefab;
+        if (healthPickupPrefab != null) defaultHealthPrefab = healthPickupPrefab;
+        if (laserPickupPrefab != null) defaultLaserPrefab = laserPickupPrefab;
     }
 
     public LootPickup TryDropLoot(Vector3 dropPosition, bool guaranteeItem = false)
@@ -116,9 +123,9 @@ public class LootDropper : MonoBehaviour
         float total = effAmmo + effHealth + effNothing;
         float roll = Random.Range(0f, total);
         if (roll < effAmmo)
-            return LootPickup.Spawn(LootType.Ammo, position);
+            return defaultAmmoPrefab != null ? LootPickup.Spawn(LootType.Ammo, position, defaultAmmoPrefab) : null;
         if (roll < effAmmo + effHealth)
-            return LootPickup.Spawn(LootType.Health, position);
+            return defaultHealthPrefab != null ? LootPickup.Spawn(LootType.Health, position, defaultHealthPrefab) : null;
         return null;
     }
 }

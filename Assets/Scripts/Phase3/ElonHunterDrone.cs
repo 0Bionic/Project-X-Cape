@@ -13,6 +13,7 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
     [SerializeField, Min(0.1f)] float bobFrequency = 2.4f;
 
     [Header("Laser Telegraph & Attack")]
+    [SerializeField] BossTelegraphLibrary telegraphLibrary;
     [SerializeField] ElonRocketProjectile laserPrefab;
     [SerializeField, Min(0.5f)] float laserBulletSpeed = 8.5f;
     [SerializeField, Min(0.2f)] float laserFireInterval = 2.1f;
@@ -42,6 +43,7 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
     float bobPhase;
     bool isTelegraphingShot;
     bool isDying;
+    LockLaserEffect activeSight;
 
     public void ConfigureCombat(float bulletSpeed, float fireInterval, bool blockedByPlatforms, float sideOffset = 0f)
     {
@@ -73,9 +75,8 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         animator = GetComponentInChildren<Animator>();
         hitFeedback = GetComponent<HitFeedback2D>();
-        if (hitFeedback == null)
-            hitFeedback = gameObject.AddComponent<HitFeedback2D>();
-        hitFeedback.Configure(HitMaterialType.Metallic, spriteRenderer);
+        if (hitFeedback != null)
+            hitFeedback.Configure(HitMaterialType.Metallic, spriteRenderer);
 
         currentHealth = maxHealth;
         bobPhase = Random.Range(0f, Mathf.PI * 2f);
@@ -147,15 +148,17 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
         isTelegraphingShot = true;
 
         Vector2 lockedTargetPos = target != null ? (Vector2)target.position : (Vector2)transform.position + Vector2.down;
-        BossTelegraphVFX.LockLaserEffect sight = BossTelegraphVFX.SpawnLockLaser(
-            transform.position,
-            lockedTargetPos,
-            new Color(1f, 0.2f, 0.2f, 0.55f),
-            0.09f,
-            laserTelegraphDuration);
+        activeSight = telegraphLibrary != null
+            ? telegraphLibrary.SpawnLockLaser(
+                transform.position,
+                lockedTargetPos,
+                new Color(1f, 0.2f, 0.2f, 0.55f),
+                laserTelegraphDuration)
+            : null;
 
         float elapsed = 0f;
         float trackTime = laserTelegraphDuration * 0.6f;
+        bool lockedHighlightApplied = false;
 
         while (elapsed < laserTelegraphDuration)
         {
@@ -163,17 +166,23 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
             if (elapsed <= trackTime && target != null)
                 lockedTargetPos = target.position;
 
-            if (sight != null)
+            if (activeSight != null)
             {
-                sight.UpdateEndpoints(transform.position, lockedTargetPos);
-                if (elapsed > trackTime)
-                    sight.SetLockedHighlight(true);
+                activeSight.UpdateEndpoints(transform.position, lockedTargetPos);
+                if (!lockedHighlightApplied && elapsed > trackTime)
+                {
+                    lockedHighlightApplied = true;
+                    activeSight.SetLockedHighlight(true);
+                }
             }
             yield return null;
         }
 
-        if (sight != null)
-            Destroy(sight.gameObject);
+        if (activeSight != null)
+        {
+            Destroy(activeSight.gameObject);
+            activeSight = null;
+        }
 
         FireLaserAt(lockedTargetPos);
         isTelegraphingShot = false;
@@ -181,38 +190,18 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
 
     void FireLaserAt(Vector2 aimPos)
     {
+        if (laserPrefab == null)
+        {
+            Debug.LogError("[ElonHunterDrone] laserPrefab is not assigned.", this);
+            return;
+        }
+
         Vector2 spawnPos = transform.position;
         Vector2 dir = (aimPos - spawnPos).normalized;
         if (dir.sqrMagnitude < 0.001f)
             dir = Vector2.down;
 
-        int order = spriteRenderer != null ? spriteRenderer.sortingOrder + 1 : 4;
-
-        ElonRocketProjectile laser;
-        if (laserPrefab != null)
-        {
-            laser = Instantiate(laserPrefab, spawnPos, Quaternion.identity);
-        }
-        else
-        {
-            laser = ElonMuskController.CreateFallbackObject<ElonRocketProjectile>(
-                "ElonDroneLaser",
-                spawnPos,
-                fallbackLaserScale,
-                laserCoreColor,
-                0.5f,
-                order);
-
-            GameObject glow = new GameObject("LaserGlow");
-            glow.transform.SetParent(laser.transform, false);
-            glow.transform.localScale = new Vector3(2f, 3.2f, 1f);
-
-            SpriteRenderer glowRenderer = glow.AddComponent<SpriteRenderer>();
-            glowRenderer.sprite = ElonMuskController.GetSoftGlowSprite();
-            glowRenderer.color = laserGlowColor;
-            glowRenderer.sortingOrder = order - 1;
-        }
-
+        ElonRocketProjectile laser = Instantiate(laserPrefab, spawnPos, Quaternion.identity);
         laser.Launch(dir, laserBulletSpeed, lasersBlockedByPlatforms, slashableByMelee: true);
     }
 
@@ -244,6 +233,11 @@ public class ElonHunterDrone : MonoBehaviour, IDirectionalDamageable
         {
             isDying = true;
             StopAllCoroutines();
+            if (activeSight != null)
+            {
+                Destroy(activeSight.gameObject);
+                activeSight = null;
+            }
             HitFeedback2D.TriggerHitstop(0.06f);
             LootDropper.DropDefaultAt(transform.position);
 

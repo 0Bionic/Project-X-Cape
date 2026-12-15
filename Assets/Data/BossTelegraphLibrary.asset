@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbdcb26ae23c647448a747a0541ea33a, type: 3}
+  m_Name: BossTelegraphLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::BossTelegraphLibrary
+  targetReticlePrefab: {fileID: 7934909193545299611, guid: cff2c12595bcbc44a8045d8dda5b52cb, type: 3}
+  carChargePrefab: {fileID: 3556274966832674617, guid: 01d3cb5e731834a4498024a27c8ac83b, type: 3}
+  rocketShowerColumnPrefab: {fileID: 8119824717309032468, guid: b462afb30e7311540b80d50676564f5b, type: 3}
+  lockLaserPrefab: {fileID: 2202204973266272657, guid: 6f61aa57b5815a44db1d9ee5c1ea2d95, type: 3}
+  summonRingPrefab: {fileID: 5162326950321922997, guid: 7cacf3ef68f1378418162297a8d984a0, type: 3}
+  dropArrowPrefab: {fileID: 6511257624986076322, guid: 29ddab2edcacad24eb536ef4d90aa157, type: 3}
+  reticleFallbackSprite: {fileID: 21300000, guid: ec339fcc770815941abd599e6c4fae6e, type: 3}

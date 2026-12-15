@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 136588930997329130}
   - component: {fileID: 1282600924662657690}
   - component: {fileID: 8954027503790351421}
+  - component: {fileID: 4102514212435652390}
   m_Layer: 6
   m_Name: ElonMinion
   m_TagString: Untagged
@@ -182,10 +183,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BossMinion
   moveSpeed: 3.5
   acceleration: 14
+  ledgeDeceleration: 34
   stopDistance: 0.2
   spriteFacesRight: 1
+  whiskerForwardOffset: 0.85
+  ledgeSafetyRayLength: 16
+  wallWhiskerDistance: 0.7
+  bossBoundaryLayerName: BossBoundary
   maxHealth: 20
   autoDespawnSeconds: 12
+  dropContactGraceSeconds: 0.35
+  hitKnockbackSpeed: 6.5
+  hitStunSeconds: 0.12
 --- !u!114 &8954027503790351421
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -198,3 +207,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2234057080b2b6d4ab81f3df3a28cd26, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::collision_kill
+  isPitFallHazard: 0
+--- !u!114 &4102514212435652390
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2962432275929583135}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbf8582a4da525142b55a2b563228998, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitFeedback2D
+  materialType: 0
+  flashDuration: 0.065
+  targetRenderer: {fileID: 7613281197478111860}
+  sparkOrDropCount: 10
+  metalScrapCount: 4
+  particleSpeed: 9
+  hitSfxClip: {fileID: 0}
+  deathSfxClip: {fileID: 0}
+  whiteFlashMaterial: {fileID: 2100000, guid: e12ab6c67ffda5a4c809df034d96b9a3, type: 2}
+  organicBurstPrefab: {fileID: 7262603374635938736, guid: cdb22077ba928394fa28c53d2f36c81b, type: 3}
+  metallicBurstPrefab: {fileID: 3463852504924961288, guid: d6764d8255b3e7a42888533c308532b1, type: 3}
+  deathScrapBurstPrefab: {fileID: 416872302126735764, guid: 71ac78d785acbbb499a85b3c4d218f0e, type: 3}
+  lowHpSmokeEmitter: {fileID: 0}

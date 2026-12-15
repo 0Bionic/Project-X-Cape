@@ -196,12 +196,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HitFeedback2D
   materialType: 1
   flashDuration: 0.065
-  targetRenderer: {fileID: 0}
+  targetRenderer: {fileID: 170848718871666706}
   sparkOrDropCount: 10
   metalScrapCount: 4
   particleSpeed: 9
   hitSfxClip: {fileID: 0}
   deathSfxClip: {fileID: 0}
+  whiteFlashMaterial: {fileID: 2100000, guid: e12ab6c67ffda5a4c809df034d96b9a3, type: 2}
+  organicBurstPrefab: {fileID: 7262603374635938736, guid: cdb22077ba928394fa28c53d2f36c81b, type: 3}
+  metallicBurstPrefab: {fileID: 3463852504924961288, guid: d6764d8255b3e7a42888533c308532b1, type: 3}
+  deathScrapBurstPrefab: {fileID: 416872302126735764, guid: 71ac78d785acbbb499a85b3c4d218f0e, type: 3}
+  lowHpSmokeEmitter: {fileID: 0}
 --- !u!114 &1082756612638426555
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -220,7 +225,8 @@ MonoBehaviour:
   preferredHorizontalGap: 4.8
   bobAmplitude: 0.38
   bobFrequency: 2.4
-  laserPrefab: {fileID: 0}
+  telegraphLibrary: {fileID: 11400000, guid: 3205f9428bde5224d8f840e5c2143805, type: 2}
+  laserPrefab: {fileID: 6834501167092688433, guid: 3eb2147f4c050d541b80750c7772a59e, type: 3}
   laserBulletSpeed: 8.5
   laserFireInterval: 2.1
   laserTelegraphDuration: 0.35
@@ -230,10 +236,6 @@ MonoBehaviour:
   laserGlowColor: {r: 1, g: 0.05, b: 0.05, a: 0.42}
   maxHealth: 20
   maxLifetime: 0
-  flyFrames: []
-  attackFrames: []
-  deathFrames: []
-  animFrameRate: 12
 --- !u!1 &8312362545396204477
 GameObject:
   m_ObjectHideFlags: 0

@@ -56,9 +56,8 @@ public class BossMinion : MonoBehaviour, IDirectionalDamageable
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
 
         hitFeedback = GetComponent<HitFeedback2D>();
-        if (hitFeedback == null)
-            hitFeedback = gameObject.AddComponent<HitFeedback2D>();
-        hitFeedback.Configure(HitMaterialType.Organic, spriteRenderer);
+        if (hitFeedback != null)
+            hitFeedback.Configure(HitMaterialType.Organic, spriteRenderer);
 
         currentHealth = maxHealth;
         dropGraceTimer = dropContactGraceSeconds;

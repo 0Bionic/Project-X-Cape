@@ -41,14 +41,18 @@ public class LootPickup : MonoBehaviour
     [SerializeField] Sprite laserSpriteOverride;
     [SerializeField] AudioClip pickupClipOverride;
 
+    [Header("Visual References")]
+    [SerializeField] SpriteRenderer spriteRenderer;
+    [SerializeField] SpriteRenderer glowRenderer;
+    [SerializeField] Animator visualAnimator;
+
     static AudioClip defaultPickupClip;
 
     public static void SetDefaultPickupClip(AudioClip clip) => defaultPickupClip = clip;
 
-    static Sprite cachedLaserSprite;
+    static readonly int IsLandedHash = Animator.StringToHash("IsLanded");
+    static readonly int IsDespawningHash = Animator.StringToHash("IsDespawning");
 
-    SpriteRenderer spriteRenderer;
-    SpriteRenderer glowRenderer;
     Transform playerTransform;
     Phase1Controller playerController;
     PlayerHealth playerHealth;
@@ -58,7 +62,6 @@ public class LootPickup : MonoBehaviour
     Vector3 baseScale = Vector3.one;
     Vector3 absorbStartPos;
     float landedBaseY;
-    float bobPhase;
     float age;
     float magnetSpeed;
     float absorbTimer;
@@ -77,19 +80,13 @@ public class LootPickup : MonoBehaviour
         float laserDurationOverride = -1f,
         Sprite spriteOverride = null)
     {
-        LootPickup pickup;
-        if (prefabOverride != null)
+        if (prefabOverride == null)
         {
-            pickup = Instantiate(prefabOverride, position, Quaternion.identity);
-        }
-        else
-        {
-            GameObject go = new GameObject($"LootPickup_{type}");
-            go.transform.position = position;
-            go.transform.localScale = new Vector3(1.15f, 1.15f, 1f);
-            pickup = go.AddComponent<LootPickup>();
+            Debug.LogError($"[LootPickup] Spawn requires a non-null prefabOverride for {type}.");
+            return null;
         }
 
+        LootPickup pickup = Instantiate(prefabOverride, position, Quaternion.identity);
         pickup.Configure(type, ammoOverride, healthOverride, laserDurationOverride, spriteOverride);
         return pickup;
     }
@@ -118,8 +115,6 @@ public class LootPickup : MonoBehaviour
     {
         bossBoundaryLayer = LayerMask.NameToLayer(bossBoundaryLayerName);
         baseScale = transform.localScale;
-        bobPhase = Random.Range(0f, Mathf.PI * 2f);
-        EnsureVisuals();
         ApplyVisualForType();
     }
 
@@ -151,8 +146,6 @@ public class LootPickup : MonoBehaviour
         if (playerTransform == null)
             CachePlayerReferences();
 
-        UpdateDespawnFlicker();
-
         if (CanBeCollectedByPlayer() && playerTransform != null)
         {
             float distToPlayer = Vector2.Distance(transform.position, playerTransform.position);
@@ -173,9 +166,12 @@ public class LootPickup : MonoBehaviour
         {
             UpdateFalling(dt);
         }
-        else
+
+        if (visualAnimator != null && visualAnimator.runtimeAnimatorController != null)
         {
-            UpdateHover();
+            bool isDespawning = (lifetime - age) <= flickerWarningSeconds;
+            visualAnimator.SetBool(IsLandedHash, landed && !magnetizing);
+            visualAnimator.SetBool(IsDespawningHash, isDespawning);
         }
     }
 
@@ -253,12 +249,6 @@ public class LootPickup : MonoBehaviour
         transform.position = new Vector3(nextPos.x, nextPos.y, transform.position.z);
     }
 
-    void UpdateHover()
-    {
-        float y = landedBaseY + Mathf.Sin(Time.time * hoverBobSpeed + bobPhase) * hoverBobAmplitude;
-        transform.position = new Vector3(transform.position.x, y, transform.position.z);
-    }
-
     void UpdateMagnet(float dt)
     {
         magnetSpeed = Mathf.MoveTowards(magnetSpeed, magnetMaxSpeed, magnetAcceleration * dt);
@@ -280,6 +270,8 @@ public class LootPickup : MonoBehaviour
         absorbing = true;
         absorbTimer = 0f;
         absorbStartPos = transform.position;
+        if (visualAnimator != null)
+            visualAnimator.enabled = false;
         SetVisualAlpha(1f);
     }
 
@@ -324,18 +316,6 @@ public class LootPickup : MonoBehaviour
         }
     }
 
-    void UpdateDespawnFlicker()
-    {
-        float remaining = lifetime - age;
-        if (remaining > flickerWarningSeconds)
-            return;
-
-        float urgency = 1f - Mathf.Clamp01(remaining / flickerWarningSeconds);
-        float freq = Mathf.Lerp(8f, 22f, urgency);
-        bool visible = Mathf.Sin(Time.time * freq * Mathf.PI) >= 0f;
-        SetVisualAlpha(visible ? 1f : 0.18f);
-    }
-
     void SetVisualAlpha(float alpha)
     {
         if (spriteRenderer != null)
@@ -364,111 +344,33 @@ public class LootPickup : MonoBehaviour
         }
     }
 
-    void EnsureVisuals()
-    {
-        spriteRenderer = GetComponent<SpriteRenderer>();
-        if (spriteRenderer == null)
-            spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
-        spriteRenderer.sortingOrder = 6;
-
-        Transform existingGlow = transform.Find("Glow");
-        if (existingGlow != null)
-        {
-            glowRenderer = existingGlow.GetComponent<SpriteRenderer>();
-        }
-        else
-        {
-            GameObject glowObj = new GameObject("Glow");
-            glowObj.transform.SetParent(transform, false);
-            glowObj.transform.localScale = new Vector3(2.1f, 2.1f, 1f);
-            glowRenderer = glowObj.AddComponent<SpriteRenderer>();
-            glowRenderer.sprite = ElonMuskController.GetSoftGlowSprite();
-            glowRenderer.sortingOrder = 5;
-        }
-    }
-
     void ApplyVisualForType()
     {
         if (spriteRenderer == null)
-            EnsureVisuals();
+            return;
 
         switch (lootType)
         {
             case LootType.Ammo:
-                spriteRenderer.sprite = ammoSpriteOverride != null ? ammoSpriteOverride : ElonMuskController.GetSoftGlowSprite();
-                spriteRenderer.color = ammoSpriteOverride != null ? Color.white : new Color(1f, 0.85f, 0.25f, 1f);
+                if (ammoSpriteOverride != null)
+                    spriteRenderer.sprite = ammoSpriteOverride;
+                spriteRenderer.color = Color.white;
                 if (glowRenderer != null) glowRenderer.color = new Color(1f, 0.8f, 0.2f, 0.35f);
                 break;
 
             case LootType.Health:
-                spriteRenderer.sprite = healthSpriteOverride != null ? healthSpriteOverride : ElonMuskController.GetSoftGlowSprite();
-                spriteRenderer.color = healthSpriteOverride != null ? Color.white : new Color(0.25f, 1f, 0.45f, 1f);
+                if (healthSpriteOverride != null)
+                    spriteRenderer.sprite = healthSpriteOverride;
+                spriteRenderer.color = Color.white;
                 if (glowRenderer != null) glowRenderer.color = new Color(0.25f, 1f, 0.45f, 0.35f);
                 break;
 
             case LootType.LaserBlaster:
-                spriteRenderer.sprite = laserSpriteOverride != null ? laserSpriteOverride : GetPixelLaserSprite();
+                if (laserSpriteOverride != null)
+                    spriteRenderer.sprite = laserSpriteOverride;
                 spriteRenderer.color = Color.white;
                 if (glowRenderer != null) glowRenderer.color = new Color(0.2f, 0.9f, 1f, 0.45f);
                 break;
         }
-    }
-
-    static Sprite GetPixelLaserSprite()
-    {
-        if (cachedLaserSprite != null)
-            return cachedLaserSprite;
-
-        string[] rows =
-        {
-            "................",
-            "......OOOOOO....",
-            "....OOCCCCCCOO..",
-            "...OCWWWWWWWWCO.",
-            "..OOCCCCCCCCCCOO",
-            ".ODDDDDDDDDDDDO.",
-            ".ODCCDDDDDDCCDO.",
-            ".ODDDDDDDDDDDDO.",
-            "..OOOOODDDDOOOO.",
-            "......ODDDDO....",
-            ".....ODDDDDO....",
-            ".....OODDDDO....",
-            ".......OOOO.....",
-            "................",
-            "................",
-            "................"
-        };
-
-        cachedLaserSprite = BuildPixelSprite(rows, c => c switch
-        {
-            'O' => new Color(0.08f, 0.08f, 0.12f, 1f),
-            'C' => new Color(0.18f, 0.92f, 1f, 1f),
-            'W' => new Color(0.88f, 1f, 1f, 1f),
-            'D' => new Color(0.28f, 0.32f, 0.42f, 1f),
-            _ => Color.clear
-        });
-        return cachedLaserSprite;
-    }
-
-    public static Sprite BuildPixelSprite(string[] rows, System.Func<char, Color> palette, float pixelsPerUnit = 16f)
-    {
-        int height = rows.Length;
-        int width = rows[0].Length;
-        Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
-        tex.filterMode = FilterMode.Point;
-        tex.wrapMode = TextureWrapMode.Clamp;
-
-        for (int y = 0; y < height; y++)
-        {
-            string row = rows[height - 1 - y];
-            for (int x = 0; x < width; x++)
-            {
-                char ch = x < row.Length ? row[x] : '.';
-                tex.SetPixel(x, y, palette(ch));
-            }
-        }
-
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), pixelsPerUnit);
     }
 }

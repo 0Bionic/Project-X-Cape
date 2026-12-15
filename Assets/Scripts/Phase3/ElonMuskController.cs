@@ -69,6 +69,8 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
     [SerializeField] float floorLaserGateX = -16.05f;
     [Tooltip("Animator-driven SpaceY Security Laser Gate prefab.")]
     [SerializeField] GameObject laserGatePrefab;
+    [Tooltip("Pre-placed dormant SpaceY_ArenaLockLaserGate instance in the scene.")]
+    [SerializeField] GameObject arenaLaserGateInstance;
     [Tooltip("Extra CarCharge weight when Glorb stays far away (> 14 units) trying to snipe.")]
     [SerializeField, Min(0f)] float farPlayerChargeBonus = 50f;
     [SerializeField, Min(2f)] float farPlayerDistanceThreshold = 14f;
@@ -191,6 +193,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
     [SerializeField] Transform visualTransform;
 
     [Header("Defeat & Rocket Escape Ending")]
+    [SerializeField] RocketEscapeEnding escapeEnding;
     [SerializeField] Sprite emptyRocketSprite;
     [SerializeField] Sprite detachedFaceSprite;
     [SerializeField] Vector2 escapeLandingPosition = new Vector2(8.5f, 3.0f);
@@ -198,6 +201,9 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
 
     [Header("Projectile Sprite Overrides")]
     [SerializeField] Sprite missileSpriteOverride;
+
+    [Header("Boss Telegraphs")]
+    [SerializeField] BossTelegraphLibrary telegraphLibrary;
 
     [Header("Boss Combat & Telegraph SFX (Auto-Wired)")]
     [SerializeField] AudioClip rockThrowClip;
@@ -228,7 +234,6 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
     bool isCarCharging;
     bool fightActivated;
     bool lockedOnMainFloor;
-    GameObject arenaLaserGateObj;
     float firePointAbsX;
 
     readonly List<GameObject> activeMinions = new List<GameObject>();
@@ -251,9 +256,6 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
     int lastRocketAbility = -1;
     int rocketConsecutiveCount;
     readonly int[] rocketSkipCounts = new int[3];
-
-    static Sprite cachedFallbackSprite;
-    static Sprite cachedGlowSprite;
 
     static readonly int BossStageHash = Animator.StringToHash("BossStage");
     static readonly int IsAcceleratingHash = Animator.StringToHash("IsAccelerating");
@@ -290,9 +292,8 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
             firePointAbsX = Mathf.Abs(firePoint.localPosition.x);
 
         hitFeedback = GetComponent<HitFeedback2D>();
-        if (hitFeedback == null)
-            hitFeedback = gameObject.AddComponent<HitFeedback2D>();
-        hitFeedback.Configure(HitMaterialType.Metallic, spriteRenderer);
+        if (hitFeedback != null)
+            hitFeedback.Configure(HitMaterialType.Metallic, spriteRenderer);
 
         EnsureRocketRotatingHitbox();
 
@@ -642,31 +643,25 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
     {
         Vector3 gatePos = new Vector3(worldX, deckTopY, 0f);
 
-        if (arenaLaserGateObj != null)
+        if (arenaLaserGateInstance != null)
         {
-            arenaLaserGateObj.transform.position = gatePos;
+            arenaLaserGateInstance.transform.position = gatePos;
+            if (!arenaLaserGateInstance.activeSelf)
+                arenaLaserGateInstance.SetActive(true);
             return;
         }
 
         if (laserGatePrefab != null)
         {
-            arenaLaserGateObj = Instantiate(laserGatePrefab, gatePos, Quaternion.identity);
-            arenaLaserGateObj.name = "SpaceY_ArenaLockLaserGate";
-            return;
+            arenaLaserGateInstance = Instantiate(laserGatePrefab, gatePos, Quaternion.identity);
+            arenaLaserGateInstance.name = "SpaceY_ArenaLockLaserGate";
         }
-
-        // Essential solid wall fallback if the laser gate prefab is missing
-        arenaLaserGateObj = new GameObject("SpaceY_ArenaLockLaserGate");
-        arenaLaserGateObj.transform.position = gatePos;
-        BoxCollider2D wallCol = arenaLaserGateObj.AddComponent<BoxCollider2D>();
-        wallCol.size = new Vector2(0.95f, 34f);
-        wallCol.offset = new Vector2(0f, 17f);
     }
 
     CarAbility RollCarAbility()
     {
         activeDrones.RemoveAll(d => d == null);
-        bool canSpawnDrone = activeDrones.Count < maxActiveDrones;
+        bool canSpawnDrone = hunterDronePrefab != null && activeDrones.Count < maxActiveDrones;
         bool playerElevated = player != null && player.position.y >= elevatedPlayerYThreshold;
         bool playerFar = player != null && Mathf.Abs(player.position.x - body.position.x) >= farPlayerDistanceThreshold;
         bool lowAmmo = IsPlayerLowOnAmmo();
@@ -830,12 +825,15 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
                 arcHeight = rockArcHeight * 1.45f;
             }
 
-            BossTelegraphVFX.SpawnTargetReticle(
-                lockedTarget,
-                rockLockTelegraphSeconds,
-                new Color(1f, 0.65f, 0.12f, 0.95f),
-                2.5f,
-                customReticleSprite);
+            if (telegraphLibrary != null)
+            {
+                telegraphLibrary.SpawnTargetReticle(
+                    lockedTarget,
+                    new Color(1f, 0.65f, 0.12f, 0.95f),
+                    rockLockTelegraphSeconds,
+                    2.5f,
+                    customReticleSprite);
+            }
 
             yield return new WaitForSeconds(rockLockTelegraphSeconds);
 
@@ -866,7 +864,8 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         facingRight = chargeDir > 0f;
 
         // Show charge arrows and rev back before dashing
-        BossTelegraphVFX.SpawnChargeWarning(transform, chargeDir, carChargeTelegraphSeconds, 24f);
+        if (telegraphLibrary != null)
+            telegraphLibrary.SpawnChargeWarning(transform, chargeDir >= 0f ? 1 : -1, carChargeTelegraphSeconds, 24f);
         UIButtonSFX.PlayClip(carBrakeWarningClip, 0.8f);
 
         float recoilElapsed = 0f;
@@ -938,7 +937,8 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
 
         float side = (activeDrones.Count % 2 == 0) ? -1f : 1f;
         Vector3 spawnPos = transform.position + new Vector3(side * droneSpawnOffset.x, droneSpawnOffset.y, 0f);
-        BossTelegraphVFX.SpawnSummonRing(spawnPos, new Color(0.75f, 0.28f, 1f, 0.95f), droneSpawnTelegraphSeconds, 4.2f);
+        if (telegraphLibrary != null)
+            telegraphLibrary.SpawnSummonRing(spawnPos, new Color(0.75f, 0.28f, 1f, 0.95f), droneSpawnTelegraphSeconds, 4.2f);
 
         yield return new WaitForSeconds(droneSpawnTelegraphSeconds);
 
@@ -1052,13 +1052,15 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         }
 
         // Show red warning lines before missiles fall
-        BossTelegraphVFX.SpawnShowerColumns(
-            missileStartX,
-            missileEndX,
-            missileCountPerShower,
-            missileSpawnY,
-            arenaBaseY - 1f,
-            showerTelegraphSeconds);
+        if (telegraphLibrary != null)
+        {
+            telegraphLibrary.SpawnShowerColumns(
+                dropXs,
+                missileSpawnY,
+                arenaBaseY - 1f,
+                showerTelegraphSeconds,
+                new Color(1f, 0.26f, 0.11f, 0.95f));
+        }
         UIButtonSFX.PlayClip(alarmWarningClip, 0.55f);
 
         yield return new WaitForSeconds(showerTelegraphSeconds);
@@ -1091,12 +1093,13 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
 
         // Aim laser line at player before swooping
         float totalTelegraph = rocketChargeTrackSeconds + rocketChargeLockSeconds;
-        BossTelegraphVFX.LockLaserEffect laser = BossTelegraphVFX.SpawnLockLaser(
-            startPos,
-            lockedTarget,
-            new Color(1f, 0.2f, 0.15f, 0.72f),
-            0.16f,
-            totalTelegraph + 0.05f);
+        LockLaserEffect laser = telegraphLibrary != null
+            ? telegraphLibrary.SpawnLockLaser(
+                startPos,
+                lockedTarget,
+                new Color(1f, 0.2f, 0.15f, 0.72f),
+                totalTelegraph + 0.05f)
+            : null;
 
         float trackElapsed = 0f;
         while (trackElapsed < rocketChargeTrackSeconds)
@@ -1125,12 +1128,15 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         if (laser != null)
             laser.SetLockedHighlight(true);
 
-        BossTelegraphVFX.SpawnTargetReticle(
-            lockedTarget,
-            rocketChargeLockSeconds + 0.25f,
-            new Color(1f, 0.22f, 0.18f, 0.95f),
-            2.6f,
-            customReticleSprite);
+        if (telegraphLibrary != null)
+        {
+            telegraphLibrary.SpawnTargetReticle(
+                lockedTarget,
+                new Color(1f, 0.22f, 0.18f, 0.95f),
+                rocketChargeLockSeconds + 0.25f,
+                2.6f,
+                customReticleSprite);
+        }
 
         Vector2 pullDir = ((Vector2)body.position - lockedTarget).normalized;
         float lockElapsed = 0f;
@@ -1240,7 +1246,8 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
             transform.position.y - 2.2f,
             0f);
 
-        BossTelegraphVFX.SpawnDropIndicator(dropPos, goonDropTelegraphSeconds);
+        if (telegraphLibrary != null)
+            telegraphLibrary.SpawnDropIndicator(dropPos, goonDropTelegraphSeconds);
         yield return new WaitForSeconds(goonDropTelegraphSeconds);
 
         if (currentStage == BossStage.RocketMode)
@@ -1277,51 +1284,31 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
 
     void SpawnSingleDrone(Vector3 spawnPos, float side)
     {
-        int order = spriteRenderer != null ? spriteRenderer.sortingOrder + 1 : 4;
-        ElonHunterDrone drone = hunterDronePrefab != null
-            ? Instantiate(hunterDronePrefab, spawnPos, Quaternion.identity)
-            : CreateFallbackObject<ElonHunterDrone>(
-                "ElonHunterDrone",
-                spawnPos,
-                new Vector3(1.1f, 1.1f, 1f),
-                new Color(0.85f, 0.25f, 1f, 1f),
-                0.5f,
-                order);
+        if (hunterDronePrefab == null)
+        {
+            Debug.LogError("[ElonMuskController] hunterDronePrefab is not assigned.", this);
+            return;
+        }
 
+        ElonHunterDrone drone = Instantiate(hunterDronePrefab, spawnPos, Quaternion.identity);
         drone.ConfigureCombat(droneLaserSpeed, droneLaserFireInterval, droneLasersBlockedByPlatforms, side);
         activeDrones.Add(drone.gameObject);
     }
 
     void SpawnVerticalMissile(Vector2 spawnPos)
     {
-        int order = spriteRenderer != null ? spriteRenderer.sortingOrder + 1 : 4;
-        ElonRocketProjectile shot;
-        if (rocketProjectilePrefab != null)
+        if (rocketProjectilePrefab == null)
         {
-            shot = Instantiate(rocketProjectilePrefab, spawnPos, Quaternion.identity);
+            Debug.LogError("[ElonMuskController] rocketProjectilePrefab is not assigned.", this);
+            return;
         }
-        else if (missileSpriteOverride != null)
+
+        ElonRocketProjectile shot = Instantiate(rocketProjectilePrefab, spawnPos, Quaternion.identity);
+        if (missileSpriteOverride != null)
         {
-            shot = CreateFallbackObject<ElonRocketProjectile>(
-                "ElonVerticalMissile",
-                spawnPos,
-                new Vector3(1.55f, 1.55f, 1f),
-                Color.white,
-                0.55f,
-                order);
             SpriteRenderer sr = shot.GetComponent<SpriteRenderer>();
             if (sr != null)
                 sr.sprite = missileSpriteOverride;
-        }
-        else
-        {
-            shot = CreateFallbackObject<ElonRocketProjectile>(
-                "ElonVerticalMissile",
-                spawnPos,
-                fallbackMissileScale,
-                new Color(1f, 0.35f, 0.1f, 1f),
-                0.45f,
-                order);
         }
 
         shot.Launch(Vector2.down, rocketProjectileSpeed, overrideBlocked: true);
@@ -1346,7 +1333,8 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
         // Ignore hits until the fight starts
         if (requireArenaEntry && !fightActivated)
         {
-            BossTelegraphVFX.SpawnSummonRing(hitPoint, new Color(0.25f, 0.85f, 1f, 0.85f), 0.25f, 2.2f);
+            if (telegraphLibrary != null)
+                telegraphLibrary.SpawnSummonRing(hitPoint, new Color(0.25f, 0.85f, 1f, 0.85f), 0.25f, 2.2f);
             return;
         }
 
@@ -1476,15 +1464,7 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
     void EnsureRocketRotatingHitbox()
     {
         if (rocketRotatingHitbox == null && visualTransform != null)
-        {
             rocketRotatingHitbox = visualTransform.GetComponent<CapsuleCollider2D>();
-            if (rocketRotatingHitbox == null)
-            {
-                rocketRotatingHitbox = visualTransform.gameObject.AddComponent<CapsuleCollider2D>();
-                rocketRotatingHitbox.direction = CapsuleDirection2D.Vertical;
-                rocketRotatingHitbox.isTrigger = true;
-            }
-        }
 
         if (rocketRotatingHitbox != null)
         {
@@ -1579,11 +1559,9 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
     void PlayDefeatCutscene()
     {
         isCarCharging = false;
-        if (arenaLaserGateObj != null)
-        {
-            Destroy(arenaLaserGateObj);
-            arenaLaserGateObj = null;
-        }
+        if (arenaLaserGateInstance != null)
+            arenaLaserGateInstance.SetActive(false);
+
         ClearGameObjectList(activeDrones);
         ClearGameObjectList(activeMinions);
         if (hitFeedback != null)
@@ -1595,18 +1573,24 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
 
         SpawnPixelExplosion(transform.position, 4.2f);
 
-        RocketEscapeEnding ending = GetComponent<RocketEscapeEnding>();
-        if (ending == null)
-            ending = gameObject.AddComponent<RocketEscapeEnding>();
+        if (escapeEnding == null)
+            escapeEnding = GetComponent<RocketEscapeEnding>();
 
-        ending.BeginDefeatSequence(
-            transform,
-            visualTransform,
-            spriteRenderer,
-            animator,
-            emptyRocketSprite,
-            detachedFaceSprite,
-            escapeLandingPosition);
+        if (escapeEnding != null)
+        {
+            escapeEnding.BeginDefeatSequence(
+                transform,
+                visualTransform,
+                spriteRenderer,
+                animator,
+                emptyRocketSprite,
+                detachedFaceSprite,
+                escapeLandingPosition);
+        }
+        else
+        {
+            Debug.LogError("[ElonMuskController] RocketEscapeEnding component is missing.", this);
+        }
     }
 
     void SpawnPixelExplosion(Vector3 pos, float scale)
@@ -1733,71 +1717,5 @@ public class ElonMuskController : MonoBehaviour, IDirectionalDamageable
                 Destroy(list[i]);
         }
         list.Clear();
-    }
-
-    // Fallback sprites and object helpers
-
-    public static T CreateFallbackObject<T>(
-        string objName,
-        Vector3 spawnPos,
-        Vector3 scale,
-        Color color,
-        float colliderRadius,
-        int sortingOrder = 3)
-        where T : Component
-    {
-        GameObject go = new GameObject(objName);
-        go.transform.position = spawnPos;
-        go.transform.localScale = scale;
-
-        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = GetFallbackSprite();
-        sr.color = color;
-        sr.sortingOrder = sortingOrder;
-
-        CircleCollider2D col = go.AddComponent<CircleCollider2D>();
-        col.radius = colliderRadius;
-        col.isTrigger = true;
-
-        return go.AddComponent<T>();
-    }
-
-    public static Sprite GetSoftGlowSprite()
-    {
-        if (cachedGlowSprite != null)
-            return cachedGlowSprite;
-
-        const int size = 32;
-        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        tex.wrapMode = TextureWrapMode.Clamp;
-        Vector2 center = new Vector2((size - 1) * 0.5f, (size - 1) * 0.5f);
-        float maxRadius = size * 0.5f;
-
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-            {
-                float dist01 = Mathf.Clamp01(Vector2.Distance(new Vector2(x, y), center) / maxRadius);
-                float alpha = Mathf.Pow(1f - dist01, 2f);
-                tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
-            }
-        }
-
-        tex.Apply();
-        cachedGlowSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
-        return cachedGlowSprite;
-    }
-
-    static Sprite GetFallbackSprite()
-    {
-        if (cachedFallbackSprite != null)
-            return cachedFallbackSprite;
-
-        Texture2D tex = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-        tex.filterMode = FilterMode.Point;
-        tex.SetPixel(0, 0, Color.white);
-        tex.Apply();
-        cachedFallbackSprite = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
-        return cachedFallbackSprite;
     }
 }

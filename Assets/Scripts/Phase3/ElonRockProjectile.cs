@@ -49,12 +49,8 @@ public class ElonRockProjectile : MonoBehaviour, IPogoable
     {
         // High-skill move: pogoing a mid-air rock shatters it with debris sparks!
         HitFeedback2D fb = GetComponent<HitFeedback2D>();
-        if (fb == null)
-        {
-            fb = gameObject.AddComponent<HitFeedback2D>();
-            fb.Configure(HitMaterialType.Metallic);
-        }
-        fb.PlayHit(hitPoint, Vector2.down, isDeathBurst: false);
+        if (fb != null)
+            fb.PlayHit(hitPoint, Vector2.down, isDeathBurst: false);
         Destroy(gameObject);
     }
 
