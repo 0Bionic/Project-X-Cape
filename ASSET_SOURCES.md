@@ -26,6 +26,14 @@ AI-generated to match the Kenney art, in `Assets/Sprites/Phase3-1/`:
 - `Guard_Shoot.png` and `Guard_Dead.png` are copies of `Shot_1.png` and `Dead.png` from `Assets/Sprites/Soldier_3`, sliced into even frames.
 - Glorb, the guard's idle/walk/run animations, hearts, ammo and medkit icons, crosshair, hit effects, menu buttons, fonts and sound effects come from the other phases.
 
+## Phase 2 billboards
+
+In `Assets/Sprites/Phase2Billboards/`, AI-generated for this project:
+
+- All 16 `Billboard_*` posters, `Eagle_Perched` and `Eagle_Statue`. The eagles are original drawings.
+- Elong's face on the posters is the project's own `Assets/Sprites/Phase3/Ending/Elon_Face_Detached.png`, unaltered. Its original source still needs recording (see below).
+- The lettering uses the Impact font that comes with Windows. Only the finished images are in the project, not the font file.
+
 ## Rest of the project
 
 ### Recorded
