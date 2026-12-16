@@ -27,13 +27,6 @@ Credits screen (`Assets/Prefabs/UI/CreditsPanel.prefab`, object `Credits Text`).
 
 CC0 does not require credit, but it is good manners to give it.
 
-### Made for this project
-
-AI-generated to match the Kenney art, in `Assets/Sprites/Phase3-1/`:
-`Prop_ServerRack`, `Prop_CCTVWall`, `Prop_GunLocker`, `Prop_VendingMachine`, `Prop_Monitor`,
-`Prop_Keyboard`, `Prop_KeycardReader`, `Item_Keycard`, `Weapon_Pistol`, `Bullet_Guard`,
-`Floor_HazardStripe`, `Floor_SpaceYSign` (lettering uses the Michroma font).
-
 ### Reused from elsewhere in the project
 
 - `Guard_Shoot.png` and `Guard_Dead.png` are copies of `Shot_1.png` and `Dead.png` from `Assets/Sprites/Soldier_3`, sliced into even frames.
@@ -63,18 +56,14 @@ AI-generated to match the Kenney art, in `Assets/Sprites/Phase3-1/`:
 - **Do not add the original SVG, or the eagle as a separate image, to this repo.** The licence does not allow sharing it as a standalone file, and this repo is public.
 - The Free License does not cover products for resale. Selling the game would need a Pro licence or a different eagle.
 
-### Made for this project
+### Notes
 
-In `Assets/Sprites/Phase2Billboards/`, AI-generated:
-
-- The layout and lettering of all 16 `Billboard_*` posters.
 - Elong's face on the posters is the project's own `Assets/Sprites/Phase3/Ending/Elon_Face_Detached.png`, unaltered. Its original source still needs recording (see below).
-- The details added to `Phase2-roads` and `Phase2-Buildings` in `Assets/Maps/`: road markings, window reflections, brick marks and roof fittings.
 - The lettering uses the Impact font that comes with Windows. Only the finished images are in the project, not the font file.
 
 ## Badges
 
-The N, I, C and E badges in `Assets/Sprites/Inventory/` are AI-generated for this project. The letters use the Chakra Petch font.
+The letters on the N, I, C and E badges in `Assets/Sprites/Inventory/` use the Chakra Petch font.
 
 ## Rest of the project
 
